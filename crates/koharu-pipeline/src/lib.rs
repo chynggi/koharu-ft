@@ -19,7 +19,7 @@ pub use pipeline::Pipeline;
 pub use remote::RemoteConfig;
 pub use request::{Area, Request, Stage, Target};
 pub use stages::{
-    detect::{Detector, DetectorConfig},
+    detect::{Detector, DetectorConfig, Thresholds},
     inpaint::{Inpainter, InpainterConfig},
     recognize::{Recognizer, RecognizerConfig},
     translate::TranslatorConfig,

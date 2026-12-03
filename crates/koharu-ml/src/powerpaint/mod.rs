@@ -16,7 +16,7 @@
 
 mod tokens;
 
-use std::sync::Mutex;
+use std::{path::Path, sync::Mutex};
 
 use anyhow::{Context as _, Result, anyhow, ensure};
 use image::{GrayImage, RgbImage, imageops};
@@ -60,21 +60,31 @@ impl PowerPaint {
             ])
             .await
             .context("failed to resolve PowerPaint's files")?;
-        let tokens = tokens::split(&text_encoder, &added)?;
-        let embeddings: Vec<(&str, &std::path::Path)> = tokens
-            .embeddings
-            .iter()
-            .map(|(name, path)| (name.as_str(), path.as_path()))
-            .collect();
-        let context = Context::new(&ContextParams {
-            model: Some(&tokens.text_encoder),
-            diffusion_model: Some(&unet),
-            vae: Some(&vae),
-            embeddings: &embeddings,
-            device: Some(&device.name),
-            mmap: true,
-            ..ContextParams::default()
-        })
+        // stable-diffusion.cpp tells a model's family by one file or one
+        // diffusers folder, and a Stable Diffusion 1 model by its text
+        // encoder, which PowerPaint's UNet doesn't hold. Its files are named
+        // for fp16 and its encoder needs trimming, so they're laid out in a
+        // diffusers folder of their own, the UNet and VAE linked in.
+        let folder = unet
+            .parent()
+            .and_then(Path::parent)
+            .context("PowerPaint's UNet is in its snapshot")?
+            .join("koharu");
+        let embeddings = tokens::split(&text_encoder, &added, &folder)?;
+        for (source, part) in [(&unet, "unet"), (&vae, "vae")] {
+            let linked = folder.join(part).join("diffusion_pytorch_model.safetensors");
+            if !linked.is_file() {
+                fs_err::create_dir_all(folder.join(part))?;
+                fs_err::hard_link(source, &linked)?;
+            }
+        }
+        let context = Context::load(
+            &ContextParams::new(&folder)
+                .model(&folder)
+                .embeddings(embeddings)
+                .device(&device.name)
+                .mmap(true),
+        )
         .context("failed to load PowerPaint")?;
         Ok(Self {
             canceller: context.canceller(),
@@ -102,22 +112,20 @@ impl PowerPaint {
             .context
             .lock()
             .map_err(|_| anyhow!("PowerPaint's context lock was poisoned"))?
-            .generate_image(&ImageParams {
-                prompt: prompt.trim_start(),
-                negative_prompt: "P_obj",
-                width: Some(padded_width),
-                height: Some(padded_height),
-                init: Some(&init),
-                mask: Some(&held),
-                cfg: Some(GUIDANCE),
-                scheduler: Some(Scheduler::Discrete),
-                sample_method: Some(SampleMethod::DpmPp2m),
-                steps: Some(STEPS),
-                strength: Some(STRENGTH),
-                seed: Some(SEED),
-                count: Some(1),
-                ..ImageParams::default()
-            })
+            .generate(
+                &ImageParams::new(prompt.trim_start())
+                    .negative_prompt("P_obj")
+                    .size(padded_width, padded_height)
+                    .init(init)
+                    .mask(held)
+                    .cfg(GUIDANCE)
+                    .scheduler(Scheduler::Discrete)
+                    .sample_method(SampleMethod::DpmPp2m)
+                    .steps(STEPS)
+                    .strength(STRENGTH)
+                    .seed(SEED)
+                    .count(1),
+            )
             .context("PowerPaint inference failed")?
             .into_iter()
             .next()

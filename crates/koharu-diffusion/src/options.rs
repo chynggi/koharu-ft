@@ -1,11 +1,15 @@
 //! sd.cpp's option objects, which a model loads by and a generation runs by.
 
-use std::{ffi::CString, path::Path, ptr::NonNull};
+use std::{
+    ffi::CString,
+    path::{Path, PathBuf},
+    ptr::NonNull,
+};
 
 use image::{GrayImage, RgbImage};
 use koharu_diffusion_sys as sys;
 
-use crate::{Cache, OptionError, SampleMethod, Scheduler, StatusError, VaeFormat};
+use crate::{OptionError, SampleMethod, Scheduler, StatusError, VaeFormat};
 
 /// An option object. sd.cpp copies what it's set to and retains the images,
 /// so nothing set has to outlive the call.
@@ -55,15 +59,12 @@ impl Options {
                 unsafe { sys::sd_opt_set_string(options, name.as_ptr(), path.as_ptr()) }
             }
             Value::Embeddings(values) => {
-                if values.is_empty() {
-                    return Ok(());
-                }
                 let strings = values
                     .iter()
                     .map(|(token, path)| {
                         let path = path
                             .to_str()
-                            .ok_or_else(|| OptionError::PathToStr(path.to_path_buf()))?;
+                            .ok_or_else(|| OptionError::PathToStr(path.to_owned()))?;
                         Ok((text(token)?, text(path)?))
                     })
                     .collect::<Result<Vec<_>, OptionError>>()?;
@@ -89,8 +90,8 @@ impl Options {
             }
             Value::Images(images) => {
                 let images = images
-                    .into_iter()
-                    .map(Tensor::new)
+                    .iter()
+                    .map(|image| Tensor::new(image.into()))
                     .collect::<Option<Vec<_>>>()
                     .ok_or(OptionError::Image)?;
                 let images = images
@@ -104,7 +105,7 @@ impl Options {
         };
         match status {
             sys::SD_STATUS_OK => Ok(()),
-            status => Err(StatusError::from(status).into()),
+            status => Err(StatusError::last(status).into()),
         }
     }
 }
@@ -124,9 +125,9 @@ pub(crate) enum Value<'a> {
     Floats(&'a [f32]),
     Text(&'a str),
     Path(&'a Path),
-    Embeddings(&'a [(&'a str, &'a Path)]),
+    Embeddings(&'a [(String, PathBuf)]),
     Image(Image<'a>),
-    Images(Vec<Image<'a>>),
+    Images(&'a [RgbImage]),
 }
 
 /// An image's pixels, `channels` to a pixel, row by row.
@@ -135,6 +136,28 @@ pub(crate) struct Image<'a> {
     width: u32,
     height: u32,
     pixels: &'a [u8],
+}
+
+impl<'a> From<&'a RgbImage> for Image<'a> {
+    fn from(image: &'a RgbImage) -> Self {
+        Self {
+            channels: 3,
+            width: image.width(),
+            height: image.height(),
+            pixels: image.as_raw(),
+        }
+    }
+}
+
+impl<'a> From<&'a GrayImage> for Image<'a> {
+    fn from(image: &'a GrayImage) -> Self {
+        Self {
+            channels: 1,
+            width: image.width(),
+            height: image.height(),
+            pixels: image.as_raw(),
+        }
+    }
 }
 
 impl<'a, T: Into<Value<'a>>> From<Option<T>> for Value<'a> {
@@ -189,6 +212,16 @@ impl<'a> From<&'a Path> for Value<'a> {
     }
 }
 
+/// No embeddings leaves the option unset.
+impl<'a> From<&'a [(String, PathBuf)]> for Value<'a> {
+    fn from(values: &'a [(String, PathBuf)]) -> Self {
+        match values.is_empty() {
+            true => Self::Unset,
+            false => Self::Embeddings(values),
+        }
+    }
+}
+
 impl<'a> From<&'a RgbImage> for Value<'a> {
     fn from(image: &'a RgbImage) -> Self {
         Self::Image(image.into())
@@ -197,12 +230,7 @@ impl<'a> From<&'a RgbImage> for Value<'a> {
 
 impl<'a> From<&'a GrayImage> for Value<'a> {
     fn from(image: &'a GrayImage) -> Self {
-        Self::Image(Image {
-            channels: 1,
-            width: image.width(),
-            height: image.height(),
-            pixels: image.as_raw(),
-        })
+        Self::Image(image.into())
     }
 }
 
@@ -211,18 +239,7 @@ impl<'a> From<&'a [RgbImage]> for Value<'a> {
     fn from(images: &'a [RgbImage]) -> Self {
         match images.is_empty() {
             true => Self::Unset,
-            false => Self::Images(images.iter().map(Into::into).collect()),
-        }
-    }
-}
-
-impl<'a> From<&'a RgbImage> for Image<'a> {
-    fn from(image: &'a RgbImage) -> Self {
-        Self {
-            channels: 3,
-            width: image.width(),
-            height: image.height(),
-            pixels: image.as_raw(),
+            false => Self::Images(images),
         }
     }
 }
@@ -239,15 +256,6 @@ impl From<Scheduler> for Value<'_> {
     fn from(scheduler: Scheduler) -> Self {
         Self::Text(match scheduler {
             Scheduler::Discrete => "discrete",
-        })
-    }
-}
-
-impl From<Cache> for Value<'_> {
-    fn from(cache: Cache) -> Self {
-        Self::Text(match cache {
-            Cache::EasyCache => "easycache",
-            Cache::Spectrum => "spectrum",
         })
     }
 }
@@ -273,13 +281,14 @@ impl Tensor {
             i64::from(image.width),
             i64::from(image.height),
         ];
+        let pixels = image.pixels;
         NonNull::new(unsafe {
             sys::sd_tensor_create(
                 sys::SD_TENSOR_U8 as sys::sd_tensor_type_t,
                 shape.len(),
                 shape.as_ptr(),
-                image.pixels.as_ptr().cast(),
-                image.pixels.len(),
+                pixels.as_ptr().cast(),
+                pixels.len(),
             )
         })
         .map(Self)
