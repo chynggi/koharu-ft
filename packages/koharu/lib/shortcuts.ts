@@ -10,7 +10,10 @@ export const shortcuts = {
   redo: 'mod+shift+z',
   selectAll: 'mod+a',
   copy: 'mod+c',
+  /** The clipboard's image, as a new page. */
   paste: 'mod+v',
+  /** The layers copied in the app, Photoshop's Paste in Place. */
+  pasteLayers: 'mod+shift+v',
   duplicate: 'mod+j',
   /** Of the area the marquee and the lasso marked. */
   deselect: 'mod+d',

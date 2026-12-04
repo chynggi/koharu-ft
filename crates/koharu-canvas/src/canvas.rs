@@ -14,7 +14,7 @@ use anyhow::Context as _;
 use cursor_icon::CursorIcon;
 use image::RgbaImage;
 use koharu_renderer::{Drawing, Gpu, Label, Renderer};
-use koharu_scene::{CharStyle, Content, Layer, LayerId, PageId, Rgba, Session, Text};
+use koharu_scene::{CharStyle, Content, Layer, LayerId, PageId, Projection, Rgba, Session, Text};
 use kurbo::{Affine, Point, Rect, Shape as _, Size, TranslateScale, Vec2};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -245,8 +245,9 @@ impl Canvas {
         self.view.set_camera(camera);
     }
 
-    /// Where the page shows, in device-independent pixels.
-    pub fn placement(&self) -> Camera {
+    /// Where the page shows, in device-independent pixels, while the viewport
+    /// shows one.
+    pub fn placement(&self) -> Option<Camera> {
         self.view.placement()
     }
 
@@ -317,11 +318,7 @@ impl Canvas {
     /// while nothing selected shows. While typing, the text as typed.
     pub fn selection_bounds(&self) -> Option<Rect> {
         if let Some(typing) = &self.typing {
-            return Some(
-                typing
-                    .transform()
-                    .transform_rect_bbox(typing.lettering().bounds()),
-            );
+            return typing.transform().map_rect(typing.lettering().bounds());
         }
         let reach = self.view.page_length(REACH);
         self.snapshot
@@ -413,13 +410,12 @@ impl Canvas {
     /// for the input method's candidate window.
     pub fn caret_area(&self) -> Option<Rect> {
         let typing = self.typing.as_ref()?;
-        let to_window = Affine::translate(self.view.viewport().origin().to_vec2())
-            * self.view.to_screen()
-            * typing.transform();
-        let caret = typing.caret();
+        let to_window =
+            Affine::translate(self.view.viewport().origin().to_vec2()) * self.view.to_screen();
+        let (caret, map) = (typing.caret(), typing.transform());
         Some(Rect::from_points(
-            to_window * caret.p0,
-            to_window * caret.p1,
+            to_window * map.map(caret.p0)?,
+            to_window * map.map(caret.p1)?,
         ))
     }
 
@@ -518,13 +514,13 @@ impl Canvas {
         {
             return Some(CursorIcon::Text);
         }
-        let handle = match (self.tool, self.pointer, self.context()) {
+        let mode = match (self.tool, self.pointer, self.context()) {
             (Tool::Select, Some(sample), Some(cx)) => {
-                tools::select::handle_at(&cx, sample.page).map(|(_, handle)| handle)
+                tools::select::grip(&cx, sample).map(|(_, mode)| mode)
             }
             _ => None,
         };
-        handle.map_or(self.tool.cursor(), |handle| Some(handle.cursor()))
+        mode.map_or(self.tool.cursor(), |mode| Some(mode.cursor()))
     }
 
     /// A pointer event in the window's physical pixels.
@@ -1016,10 +1012,11 @@ impl Canvas {
             }
         }
         if let Some(typing) = &self.typing {
-            let transform = typing.transform();
-            let bounds = transform * typing.lettering().bounds().to_path(0.1);
-            overlay.outline(&bounds);
-            let to_screen = self.view.to_screen() * transform;
+            let map = typing.transform();
+            if let Some(bounds) = map.map_path(&typing.lettering().bounds().to_path(0.1), 0.1) {
+                overlay.outline(&bounds);
+            }
+            let to_screen = Projection::from(self.view.to_screen()) * map;
             overlay.composing(&typing.composing(), to_screen, typing.vertical());
             if typing.caret_shows(Instant::now()) {
                 overlay.caret(typing.caret(), to_screen);
@@ -1136,10 +1133,9 @@ impl Canvas {
             )?;
         }
         if let Some(typing) = &self.typing {
-            let transform = self.view.to_screen() * typing.transform();
-            Overlay::new(drawing, &self.view, self.colors)
-                .highlight(&typing.highlight(), transform);
-            typing.lettering().draw(drawing, transform)?;
+            let map = Projection::from(self.view.to_screen()) * typing.transform();
+            Overlay::new(drawing, &self.view, self.colors).highlight(&typing.highlight(), map);
+            typing.lettering().draw(drawing, map)?;
         }
         Ok(())
     }

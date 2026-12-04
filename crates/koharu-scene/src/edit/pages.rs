@@ -242,9 +242,8 @@ impl Run<'_, '_> {
 /// it does not change their independent editing locks.
 fn shift(op: usize, layer: &mut Layer, x: i32) -> Result<()> {
     let affine = kurbo::Affine::translate((f64::from(x), 0.0));
-    let text = |text: &mut crate::Text| {
-        text.transform = (affine * kurbo::Affine::from(text.transform)).into()
-    };
+    let text =
+        |text: &mut crate::Text| text.transform = crate::Projection::from(affine) * text.transform;
     let path = |path: &mut crate::Path| {
         let mut moved = kurbo::BezPath::from(&*path);
         moved.apply_affine(affine);

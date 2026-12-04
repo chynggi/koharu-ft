@@ -26,7 +26,9 @@ Create, open, or delete projects here. A project's name is its file name, so a n
 <Steps>
   <Step title='Choose files or a folder'>
     Open **File → Import Pages → Files…** to select images, archives, or PDFs. Choose **Folder…** to
-    import the supported files directly inside a folder; subfolders are not searched.
+    import the supported files directly inside a folder; subfolders are not searched. You can also
+    drop files and folders onto the editor, or choose **Edit → Paste** (`Ctrl+V` or `Command+V`) to
+    add the clipboard's image as a new page and show it.
   </Step>
   <Step title='Check the imported order'>
     Files and archive entries are sorted by name with numbers compared by value: `page2.png` comes
@@ -44,6 +46,8 @@ Create, open, or delete projects here. A project's name is its file name, so a n
 | PNG, JPEG (`.jpg`, `.jpeg`), WebP | One page per image                                               |
 | ZIP, CBZ, RAR, CBR                | One page per PNG, JPEG, or WebP entry; other entries are skipped |
 | PDF                               | One page per document page, rendered at 300 DPI                  |
+
+An image taller than 3840 pixels and more than five times as tall as it is wide, such as a webtoon episode saved as one file, is cut into pages at the blank gaps between its panels.
 
 Files that operating systems leave in archives, such as macOS's `__MACOSX` resource forks, are skipped. Imported bytes are copied into the project file, so moving or deleting an original does not affect the project.
 

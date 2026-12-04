@@ -14,16 +14,25 @@ import { StatusBar } from '@/components/editor/StatusBar'
 import { ToolBar } from '@/components/editor/ToolBar'
 import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
-import { send, usePage } from '@/lib/queries'
+import { send, usePage, usePaste, useProject } from '@/lib/queries'
 import { copiedLayers, deleteSelection, duplicateLayers } from '@/lib/scene'
 import { shortcuts, toolKeys, useKeyboard } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import { commands, type LayerId, type PageId, type Rgba } from '@koharu/ipc/protocol'
 
+/** A menu bar's button keeps the focus after its menu closes, and react-hotkeys-hook skips its
+ * `menuitem` role as it skips a field's. A shortcut on a key the button doesn't use works there,
+ * as Photoshop's do once its menu closes; an open menu keeps the keys. */
+const besideMenus = {
+  enableOnFormTags: ['menuitem'],
+  ignoreEventWhen: ({ target }: KeyboardEvent) =>
+    target instanceof Element &&
+    (target.closest('[role="menu"]') !== null || target.getAttribute('aria-expanded') === 'true'),
+} as const
 /** A command's shortcut matches the letter its key types, and keeps the key from the webview. */
-const command = { preventDefault: true, useKey: true } as const
+const command = { ...besideMenus, preventDefault: true, useKey: true } as const
 /** One on a digit or punctuation key matches the key, by its `KeyboardEvent.code`. */
-const key = { preventDefault: true } as const
+const key = { ...besideMenus, preventDefault: true } as const
 const tools = Object.keys(toolKeys) as CanvasTool[]
 
 /** Each arrow key's step in page pixels, y growing downward. */
@@ -41,7 +50,7 @@ export function useCanvasViewport(surface: RefObject<HTMLDivElement | null>) {
     if (!element) return
     const report = () => {
       const { x, y, width, height } = element.getBoundingClientRect()
-      send(commands.setViewport, x, y, width, height)
+      send(commands.setViewport, { x, y, width, height })
     }
     report()
     const resize = new ResizeObserver(report)
@@ -53,7 +62,9 @@ export function useCanvasViewport(surface: RefObject<HTMLDivElement | null>) {
       window.removeEventListener('resize', report)
       window.visualViewport?.removeEventListener('resize', report)
       // Nothing to draw while the editor is away, as under the preferences.
-      send(commands.setViewport, 0, 0, 0, 0)
+      send(commands.setViewport, null)
+      // The camera was this element's: the next one's comes with its layout.
+      useKoharuStore.setState({ camera: null })
     }
   }, [surface])
 }
@@ -65,6 +76,9 @@ export function CanvasWorkspace() {
   const { t } = useTranslation()
   const surface = useRef<HTMLDivElement>(null)
   const page = usePage().data
+  // The project says whether it shows a page: the page is read after it, and holds the closed
+  // project's none until then.
+  const empty = useProject().data?.page === null
   const tool = useKoharuStore((state) => state.tool)
   const brush = useKoharuStore((state) => state.brush)
   const colorSampling = useColorSampling()
@@ -135,8 +149,10 @@ export function CanvasWorkspace() {
     onSuccess: selectLayers,
   })
   const keyboard = useKeyboard()
+  const paste = usePaste()
   useHotkeys(shortcuts.undo, () => send(commands.undo), command)
   useHotkeys(shortcuts.redo, () => send(commands.redo), command)
+  useHotkeys(shortcuts.paste, () => paste.run(), command)
   useHotkeys(
     shortcuts.selectAll,
     () => page && selectLayers(page.layers.map((layer) => layer.id)),
@@ -154,7 +170,7 @@ export function CanvasWorkspace() {
     { useKey: true },
   )
   useHotkeys(
-    shortcuts.paste,
+    shortcuts.pasteLayers,
     (event) => {
       const copied = clipboard.current
       if (!page || !copied) return
@@ -183,7 +199,7 @@ export function CanvasWorkspace() {
     () => {
       if (selectedLayers.length) send(deleteSelection, selectedLayers, page?.layers ?? [])
     },
-    { preventDefault: () => selectedLayers.length > 0 },
+    { ...besideMenus, preventDefault: () => selectedLayers.length > 0 },
   )
   // Photoshop's Move tool nudges the selection a pixel, and ten with Shift; the canvas moves what
   // a drag would. A focused control that took the key, such as a slider, keeps it.
@@ -200,10 +216,14 @@ export function CanvasWorkspace() {
       ignoreEventWhen: (event) => event.defaultPrevented,
     },
   )
-  useHotkeys('escape', () => {
-    colorSampling?.cancel()
-    selectLayers([])
-  })
+  useHotkeys(
+    'escape',
+    () => {
+      colorSampling?.cancel()
+      selectLayers([])
+    },
+    besideMenus,
+  )
   useHotkeys(
     [...new Set(Object.values(toolKeys))],
     (_, { keys }) => {
@@ -212,7 +232,7 @@ export function CanvasWorkspace() {
       const next = keyed[(keyed.indexOf(current) + 1) % keyed.length]
       if (next) setTool(next)
     },
-    { useKey: true },
+    { ...besideMenus, useKey: true },
   )
   // Alt alone would hand the keys to the window's menu, wherever the focus is.
   useHotkeys('alt', () => undefined, {
@@ -265,7 +285,7 @@ export function CanvasWorkspace() {
           {page && <ShapeBar />}
           {page && <FillBar />}
           {page && <HistoryWindow />}
-          {!page && (
+          {empty && (
             <div className='pointer-events-none absolute inset-0 grid place-items-center'>
               <p className='text-[12px] text-muted-foreground'>{t('canvas.empty')}</p>
             </div>

@@ -1,3 +1,44 @@
+## [0.107.1](https://github.com/koharu-rs/koharu/compare/0.107.0..0.107.1) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- Switch between reading and editing, open, and close a project without black flashes, a squeezed or late spread, or a stale zoom - ([48d3a45](https://github.com/koharu-rs/koharu/commit/48d3a452901ae03a5c3e56079c9dc1be3100a5cb))
+
+## [0.107.0](https://github.com/koharu-rs/koharu/compare/0.106.3..0.107.0) - 2026-12-03
+
+### ⛰️  Features
+
+- Add pages by dropping files and folders on the window or pasting an image, and keep the editor's shortcuts working after a menu closes - ([dd544a5](https://github.com/koharu-rs/koharu/commit/dd544a5e026db2c29c5b9a4550f631b6bc6515a2))
+- Cut webtoon strips into pages at their gutters, for vertical gallery chapters and long imported images - ([83164b6](https://github.com/koharu-rs/koharu/commit/83164b6d8f02143dbd49261a49a33020efbd841c))
+
+## [0.106.3](https://github.com/koharu-rs/koharu/compare/0.106.2..0.106.3) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- *(diffusion)* Load stable-diffusion.cpp master-1175, which moves text-encoder weights to RAM instead of rereading them - ([8ec75de](https://github.com/koharu-rs/koharu/commit/8ec75deb55f4e465b00ca85ae119d7f10cc27cb8))
+- *(feedback)* Attach the window, canvas included, and keep typed keys from the editor's shortcuts - ([ae2bb9c](https://github.com/koharu-rs/koharu/commit/ae2bb9c0d3a35352107c91dadf8775e900991725))
+- *(llama)* Load llama.cpp b12939 - ([e9cec9c](https://github.com/koharu-rs/koharu/commit/e9cec9c96438b6f0ad7625da435716b71d0f828d))
+
+### 📚 Documentation
+
+- Link each LLM family's Hugging Face collection instead of every model in the README - ([0335d65](https://github.com/koharu-rs/koharu/commit/0335d65fd9f2456f14b45f6498b27484242b3e94))
+
+## [0.106.2](https://github.com/koharu-rs/koharu/compare/0.106.1..0.106.2) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- Show long model names whole in the model list and the translator setting - ([cdf601e](https://github.com/koharu-rs/koharu/commit/cdf601e8d9d767e453820788e214f205608c5a37))
+
+## [0.106.1](https://github.com/koharu-rs/koharu/compare/0.106.0..0.106.1) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- Stop the launch crash on older Intel GPUs on Windows, on a wgpu pin with the fix for gfx-rs/wgpu#9845 - ([b0214ae](https://github.com/koharu-rs/koharu/commit/b0214ae86ea221c670ba5ffa15870d89df72494f))
+
+### ⚙️ Miscellaneous Tasks
+
+- Retry a failed release build or asset upload once - ([2216d21](https://github.com/koharu-rs/koharu/commit/2216d21c44d780cf29befd33e6a67a14cf9f00b1))
+
 ## [0.106.0](https://github.com/koharu-rs/koharu/compare/0.105.2..0.106.0) - 2026-12-02
 
 ### ⛰️  Features

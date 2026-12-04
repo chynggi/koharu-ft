@@ -220,8 +220,16 @@ const LF: u16 = b'\n' as u16;
 /// renderer does. Photoshop's effect has one stroke and only round corners,
 /// so other strokes, strokes that differ by span, ruby and emphasis marks,
 /// which Photoshop's type doesn't have, and how a column's characters stand,
-/// whose `BaselineDirection` values aren't known, stay in the pixels only.
-pub(crate) fn type_layer(layer: &Text, text: &ResolvedText, index: i32) -> Vec<TaggedBlock> {
+/// whose `BaselineDirection` values aren't known, stay in the pixels only. A
+/// text in perspective has none: Photoshop puts a perspective on type only
+/// through a Smart Object, so its pixels carry it, strokes and all, as
+/// rasterized type's do.
+pub(crate) fn type_layer(
+    layer: &Text,
+    text: &ResolvedText,
+    index: i32,
+) -> Option<Vec<TaggedBlock>> {
+    let map = layer.transform.affine()?;
     let vertical = layer.direction == Direction::Vertical;
     let frame = text.frame;
     // Point type hangs from where its first line stands, by its alignment;
@@ -339,7 +347,7 @@ pub(crate) fn type_layer(layer: &Text, text: &ResolvedText, index: i32) -> Vec<T
         .with("warpRotate", enumerated("Ornt", orientation));
     // From the type's own coordinates, where its anchor is the origin, to
     // the page.
-    let transform = Affine::from(layer.transform) * Affine::translate(anchor);
+    let transform = map * Affine::translate(anchor);
     let mut data = 1i16.to_be_bytes().to_vec();
     for coefficient in transform.as_coeffs() {
         data.extend(coefficient.to_be_bytes());
@@ -372,7 +380,7 @@ pub(crate) fn type_layer(layer: &Text, text: &ResolvedText, index: i32) -> Vec<T
             first.stroke_position,
         ));
     }
-    blocks
+    Some(blocks)
 }
 
 fn stroke_effect(color: Color, width: f64, position: StrokePosition) -> TaggedBlock {

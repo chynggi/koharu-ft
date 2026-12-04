@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use koharu_scene::{Blend, LayerId, MaskMode};
+use koharu_scene::{Blend, LayerId, MaskMode, Projection};
 use kurbo::{Affine, BezPath, Rect, Shape as _, Stroke};
 use vello_gpu::{
     PaintType,
@@ -13,7 +13,7 @@ use vello_gpu::{
 
 use crate::{
     pixels::Pixels,
-    text::{ResolvedText, TextLayout},
+    text::{self, ResolvedText, TextLayout},
 };
 
 /// A shape layer's path and how it's painted, in its own coordinates.
@@ -50,13 +50,16 @@ pub(crate) enum Content {
 }
 
 impl Content {
-    /// What it covers through `transform`; `None` when it draws nothing.
-    fn bounds(&self, transform: Affine) -> Option<Rect> {
-        let covered = match self {
-            Self::Text(layout) => layout.bounds,
-            Self::Shape(shape) => shape.bounds,
-            Self::Pixels(pixels) => return Some(pixels.bounds(transform)),
-            Self::Coverage(path) => path.bounding_box(),
+    /// What it covers through `map`; `None` when it draws nothing. Only a
+    /// text draws through a perspective.
+    pub(super) fn bounds(&self, map: Projection) -> Option<Rect> {
+        let (covered, transform) = match self {
+            Self::Text(layout) => {
+                return text::bounds(layout, map).filter(|bounds| bounds.area() > 0.0);
+            }
+            Self::Shape(shape) => (shape.bounds, map.affine()?),
+            Self::Pixels(pixels) => return Some(pixels.bounds(map.affine()?)),
+            Self::Coverage(path) => (path.bounding_box(), map.affine()?),
         };
         (covered.area() > 0.0).then(|| transform.transform_rect_bbox(covered))
     }
@@ -73,7 +76,7 @@ pub(crate) struct Node {
     pub blend: Blend,
     /// What it draws itself, and where on the page; `None` for a group, a
     /// panel, or a block, which draw their children.
-    pub content: Option<(Content, Affine)>,
+    pub content: Option<(Content, Projection)>,
     /// Whether a text's strokes draw: a PSD writes them as a stroke effect.
     pub strokes: bool,
     pub children: Vec<Node>,
@@ -88,7 +91,7 @@ impl Node {
     pub(crate) fn new(
         layer: Option<LayerId>,
         visible: bool,
-        content: Option<(Content, Affine)>,
+        content: Option<(Content, Projection)>,
     ) -> Self {
         Self {
             layer,
@@ -97,7 +100,7 @@ impl Node {
             blend: Blend::Normal,
             bounds: content
                 .as_ref()
-                .and_then(|(content, transform)| content.bounds(*transform)),
+                .and_then(|(content, map)| content.bounds(*map)),
             content,
             strokes: true,
             children: Vec::new(),
@@ -130,7 +133,7 @@ impl MaskNode {
             mode,
             bounds: content
                 .as_ref()
-                .and_then(|(content, transform)| content.bounds(*transform))
+                .and_then(|(content, transform)| content.bounds((*transform).into()))
                 .unwrap_or(Rect::ZERO),
             content,
         }

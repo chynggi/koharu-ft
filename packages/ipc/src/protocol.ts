@@ -339,10 +339,11 @@ export type Endpoint = {
   base_url?: string | null
   /**
    *  The context window, in tokens, an OpenAI-compatible server runs its
-   *  models with, which it doesn't say: llama.cpp's server runs every model
-   *  it serves with one `--ctx-size`, and Zed's OpenAI-compatible provider
-   *  is told each model's `max_tokens`. A conversation keeps inside it;
-   *  unset, it grows until the server cuts it off.
+   *  models with: llama.cpp's server runs every model it serves with one
+   *  `--ctx-size`, and Zed's OpenAI-compatible provider is told each model's
+   *  `max_tokens`. A conversation keeps inside it; unset, inside the one the
+   *  server's `/models` gives, and with neither, it grows until the server
+   *  cuts it off.
    */
   context_window?: number | null
 }
@@ -553,6 +554,10 @@ export type ImportSource =
   | 'files'
   /**  Every page file directly in a folder. */
   | 'folder'
+  /**  Files and folders dropped on the window. */
+  | { paths: string[] }
+  /**  The clipboard's image; nothing when it holds none. */
+  | 'clipboard'
 
 /**  The inpainters, by id in the section and by name. */
 export type Inpainter =
@@ -706,7 +711,10 @@ export type Listing = {
 
 /**  How far a chapter's loading went, which the `chapter` event carries. */
 export type Loading = {
-  /**  Its pages in the project so far, and in the chapter. */
+  /**
+   *  Its pages loaded so far, and in the chapter: for a webtoon, the
+   *  site's slices, not the pages they're cut into.
+   */
   loaded: number
   total: number
   /**  Why it stopped, when it failed. */
@@ -840,13 +848,14 @@ export type Op =
       patch: Value
     }
   /**
-   *  Transform a layer by an affine in page space, by its kind, as
+   *  Transform a layer by a map in page space, by its kind, as
    *  Photoshop's Free Transform does: a text's or an image's `transform`,
    *  a block's translation or, without one, its source, a shape's `path`,
-   *  a panel's or a balloon's `outline`. A raster, a mask, and a block's
-   *  `cleanup` or `mask` only move, by whole pixels. A group fails.
+   *  a panel's or a balloon's `outline`. Only a text takes a perspective.
+   *  A raster, a mask, and a block's `cleanup` or `mask` only move, by
+   *  whole pixels. A group fails.
    */
-  | { op: 'transform_layer'; layer: Ref; transform: Transform }
+  | { op: 'transform_layer'; layer: Ref; transform: Projection }
   /**
    *  Replace a text layer's text, or a block's translation. A block without
    *  one gets one with its source's frame, transform, direction, and style.
@@ -1051,6 +1060,12 @@ export type ProjectAnswer = {
 
 /**  A project, stored once when it is created. */
 export type ProjectId = string
+
+/**
+ *  A text's map onto the page: an affine, as `Transform`, or one with
+ *  Skia's perspective row `[g, h, i]` after it.
+ */
+export type Projection = [number, number, number][]
 
 /**
  *  `[providers]`: where a vendor's server is when it isn't where rig, or
@@ -1361,7 +1376,7 @@ export type Text = {
   direction?: Direction
   /**  A BCP 47 tag; `und` when undetermined. */
   language?: string
-  transform?: Transform
+  transform?: Projection
 }
 
 export type TextMatch = {
@@ -1500,6 +1515,14 @@ export type Vendor = {
   connected: boolean
 }
 
+/**  A canvas element's rectangle, in CSS pixels from the window's corner. */
+export type Viewport = {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export const commands = {
   listProjects: () =>
     runner('list_projects', (options) => invoke<string[]>('list_projects', {}, options)),
@@ -1622,9 +1645,9 @@ export const commands = {
     runner('fill_with_pattern', (options) =>
       invoke<null>('fill_with_pattern', { layers }, options),
     ),
-  /** Picks files or a folder and adds their pages after the project's last: the files in name order, numbers by value, an archive's or a PDF's own pages in theirs. */
+  /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
-    runner('import', (options) => invoke<null>('import', { source }, options)),
+    runner('import', (options) => invoke<PageId | null>('import', { source }, options)),
   /** Picks a folder and writes `pages` of the open project there, in project order; `on_progress` hears each page written. `labels` names a PSD's layers the scene names nothing, in the interface's language. The project is the one open when this starts. A stopped export keeps the files it wrote and no unfinished archive. */
   export: (
     pages: PageId[],
@@ -1642,11 +1665,9 @@ export const commands = {
     runner('get_keyboard', (options) =>
       invoke<{ [key in string]: Place }>('get_keyboard', {}, options),
     ),
-  /** The canvas element's rectangle, in CSS pixels from the window's corner. */
-  setViewport: (x: number, y: number, width: number, height: number) =>
-    runner('set_viewport', (options) =>
-      invoke<null>('set_viewport', { x, y, width, height }, options),
-    ),
+  /** The canvas element's rectangle, or none while the interface lays out no canvas element. */
+  setViewport: (viewport: Viewport | null) =>
+    runner('set_viewport', (options) => invoke<null>('set_viewport', { viewport }, options)),
   setTool: (tool: Tool) =>
     runner('set_tool', (options) => invoke<null>('set_tool', { tool }, options)),
   setBrush: (brush: Brush) =>

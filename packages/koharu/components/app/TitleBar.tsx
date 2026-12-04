@@ -2,7 +2,7 @@
 
 import * as Sentry from '@sentry/nextjs'
 import { useMutation } from '@tanstack/react-query'
-import { Channel } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { BookOpen, FilePlus2, FolderOpen, LoaderCircle, PenLine } from 'lucide-react'
 import Image from 'next/image'
@@ -18,6 +18,7 @@ import {
   send,
   useImportPages,
   usePage,
+  usePaste,
   usePreferences,
   useProject,
   useSavePreferences,
@@ -93,6 +94,8 @@ export function TitleBar() {
     cleanup: t('psd.cleanup'),
     outline: t('psd.outline'),
   }
+
+  const paste = usePaste()
   const updateCheck = useMutation({ mutationFn: () => checkForUpdates(true) })
   // The selection keeps a page an undo or an agent took away.
   const exportable = pages.map(({ id }) => id).filter((id) => selectedPages.includes(id))
@@ -101,6 +104,22 @@ export function TitleBar() {
   const sendFeedback = async () => {
     const feedback = Sentry.getFeedback()
     if (!feedback) return
+    // The window, its native canvas included, goes with the feedback: the form's own
+    // screenshot asks for a screen capture, which CEF refuses. The capture waits for the Help
+    // menu to close and for CEF to paint the page without it, two frames after that.
+    for (let frame = 0, clear = 0; frame < 30 && clear < 4; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      clear = document.querySelector('[role="menu"]') ? 0 : clear + 1
+    }
+    const image = new Uint8Array(await invoke<ArrayBuffer>('capture'))
+    const attach = Sentry.getClient()?.on('preprocessEvent', (event, hint) => {
+      if (event.type === 'feedback' && hint) {
+        hint.attachments = [
+          ...(hint.attachments ?? []),
+          { filename: 'screenshot.png', data: image },
+        ]
+      }
+    })
     const form = await feedback.createForm({
       formTitle: t('feedback.title'),
       nameLabel: t('feedback.name'),
@@ -112,20 +131,29 @@ export function TitleBar() {
       isRequiredLabel: t('feedback.required'),
       submitButtonLabel: t('feedback.submit'),
       cancelButtonLabel: t('feedback.cancel'),
-      confirmButtonLabel: t('feedback.confirm'),
-      addScreenshotButtonLabel: t('feedback.addScreenshot'),
-      removeScreenshotButtonLabel: t('feedback.removeScreenshot'),
-      highlightToolText: t('feedback.highlight'),
-      hideToolText: t('feedback.hide'),
-      removeHighlightText: t('feedback.removeHighlight'),
       successMessageText: t('feedback.sent'),
       errorEmptyMessageText: t('feedback.emptyMessage'),
       errorNoClientText: t('feedback.noClient'),
       errorTimeoutText: t('feedback.timeout'),
       errorForbiddenText: t('feedback.forbidden'),
       errorGenericText: t('feedback.failed'),
-      onFormClose: () => form.removeFromDom(),
+      onFormClose: () => {
+        release()
+        form.removeFromDom()
+      },
+      onFormSubmitted: () => release(),
     })
+    // Keys typed in the form stay in it: the editor's shortcuts can't see into its shadow DOM
+    // and would take them for the page's, deleting the selection on Backspace.
+    const host = document.getElementById('sentry-feedback')
+    const keep = (event: Event) => event.stopPropagation()
+    host?.addEventListener('keydown', keep)
+    host?.addEventListener('keyup', keep)
+    const release = () => {
+      attach?.()
+      host?.removeEventListener('keydown', keep)
+      host?.removeEventListener('keyup', keep)
+    }
     form.appendToDom()
     form.open()
   }
@@ -230,6 +258,11 @@ export function TitleBar() {
               >
                 {t('menu.redo')}
                 <MenubarShortcut>{shortcutLabel(shortcuts.redo)}</MenubarShortcut>
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem disabled={!project || importing} onClick={() => paste.run()}>
+                {t('menu.paste')}
+                <MenubarShortcut>{shortcutLabel(shortcuts.paste)}</MenubarShortcut>
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem

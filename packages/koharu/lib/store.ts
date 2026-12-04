@@ -68,7 +68,8 @@ interface KoharuStore {
   downloads: Record<string, Transfer>
   /** The export writing, by its pages written; `null` when none is. */
   exporting: ExportProgress | null
-  camera: Camera
+  /** None while the canvas element is new, until the native canvas places the page in it. */
+  camera: Camera | null
   /** Where the canvas's selection lies on the page as it's laid out, a point text's lines
    * included. */
   selectionBounds: Bounds | null
@@ -126,7 +127,7 @@ export const useKoharuStore = create<KoharuStore>()(
       jobs: {},
       downloads: {},
       exporting: null,
-      camera: { zoom: 1, x: 0, y: 0 },
+      camera: null,
       selectionBounds: null,
       area: null,
       typing: null,

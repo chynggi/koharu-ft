@@ -541,6 +541,132 @@ fn box_text_resizes_both_ways_from_a_corner() {
     );
 }
 
+/// Ctrl on a side skews the text along that side, anywhere along it, the
+/// opposite side staying, as Photoshop's Free Transform skews from a side.
+#[test]
+fn ctrl_on_a_side_skews_along_it() {
+    let Some(mut fixture) = unscaled(vec![json!({"op": "add_layer", "page": "$page", "index": 0,
+    "layer": {
+        "kind": "text", "content": "Hello",
+        "frame": {"box": {"bounds": {"x": 0, "y": 0, "width": 100, "height": 40}}},
+        "transform": [[1.0, 0.0, 50.0], [0.0, 1.0, 50.0]],
+    }})]) else {
+        return;
+    };
+    let text = layers(&fixture)[0];
+    let canvas = &mut fixture.canvas;
+    let mut effects = canvas
+        .input(down((100.0, 70.0), Modifiers::default()))
+        .expect("input");
+    effects.extend(canvas.input(up(1, (100.0, 70.0))).expect("input"));
+    assert_eq!(selections(&effects), [vec![text]]);
+
+    // Off the top's middle; only the drag along the top counts.
+    let mut effects = canvas.input(down((70.0, 51.0), CONTROL)).expect("input");
+    effects.extend(canvas.input(drag(1, (90.0, 45.0))).expect("input"));
+    effects.extend(canvas.input(up(1, (90.0, 45.0))).expect("input"));
+    assert_eq!(apply(&mut fixture, effects), ["skew"]);
+    let skewed = affine(&layer(&fixture, text)["transform"]);
+    for (local, page) in [
+        ((0.0, 0.0), (70.0, 50.0)),
+        ((100.0, 0.0), (170.0, 50.0)),
+        ((100.0, 40.0), (150.0, 90.0)),
+        ((0.0, 40.0), (50.0, 90.0)),
+    ] {
+        assert!(
+            close(skewed * Point::from(local), Point::from(page)),
+            "{local:?}"
+        );
+    }
+}
+
+/// Ctrl on a text's corner distorts it, the corner going where it's dragged
+/// alone, and Ctrl+Alt+Shift puts it in perspective, the corner across the
+/// side it's dragged along going the mirror way, as Photoshop's Free
+/// Transform does.
+#[test]
+fn ctrl_on_a_corner_distorts_and_with_alt_and_shift_puts_in_perspective() {
+    let Some(mut fixture) = unscaled(vec![json!({"op": "add_layer", "page": "$page", "index": 0,
+    "layer": {
+        "kind": "text", "content": "Hello",
+        "frame": {"box": {"bounds": {"x": 0, "y": 0, "width": 100, "height": 40}}},
+        "transform": [[1.0, 0.0, 50.0], [0.0, 1.0, 50.0]],
+    }})]) else {
+        return;
+    };
+    let text = layers(&fixture)[0];
+    let canvas = &mut fixture.canvas;
+    let mut effects = canvas
+        .input(down((100.0, 70.0), Modifiers::default()))
+        .expect("input");
+    effects.extend(canvas.input(up(1, (100.0, 70.0))).expect("input"));
+    assert_eq!(selections(&effects), [vec![text]]);
+
+    let corner = |fixture: &mut Fixture, from, to, modifiers| {
+        let canvas = &mut fixture.canvas;
+        let mut effects = canvas.input(down(from, modifiers)).expect("input");
+        effects.extend(canvas.input(drag(1, to)).expect("input"));
+        effects.extend(canvas.input(up(1, to)).expect("input"));
+        let labels = apply(fixture, effects);
+        let map: koharu_scene::Projection =
+            serde_json::from_value(layer(fixture, text)["transform"].clone()).expect("a map");
+        let page = [(0.0, 0.0), (100.0, 0.0), (100.0, 40.0), (0.0, 40.0)]
+            .map(|local| map.map(Point::from(local)).expect("in front"));
+        (labels, page)
+    };
+    let (labels, page) = corner(&mut fixture, (150.0, 50.0), (160.0, 40.0), CONTROL);
+    assert_eq!(labels, ["distort"]);
+    for (at, want) in
+        page.into_iter()
+            .zip([(50.0, 50.0), (160.0, 40.0), (150.0, 90.0), (50.0, 90.0)])
+    {
+        assert!(
+            at.distance(Point::from(want)) < 1e-6,
+            "{at:?}, not {want:?}"
+        );
+    }
+
+    // Dragged along the bottom from its left end, the right end comes in.
+    let all = CONTROL | Modifiers::ALT | SHIFT;
+    let (labels, page) = corner(&mut fixture, (50.0, 90.0), (60.0, 91.0), all);
+    assert_eq!(labels, ["perspective"]);
+    for (at, want) in
+        page.into_iter()
+            .zip([(50.0, 50.0), (160.0, 40.0), (140.0, 90.0), (60.0, 90.0)])
+    {
+        assert!(
+            at.distance(Point::from(want)) < 1e-6,
+            "{at:?}, not {want:?}"
+        );
+    }
+}
+
+/// A Ctrl click on a turned text's side or corner, with no drag, leaves no
+/// edit, though its map and that map's inverse don't multiply back to
+/// exactly nothing.
+#[test]
+fn a_ctrl_click_on_a_side_or_a_corner_writes_nothing() {
+    let turned = Affine::translate((200.0, 150.0)) * Affine::rotate(0.5);
+    let [a, b, c, d, e, f] = turned.as_coeffs();
+    let Some(mut fixture) = unscaled(vec![json!({"op": "add_layer", "page": "$page", "index": 0,
+    "layer": {
+        "kind": "text", "content": "Hello",
+        "frame": {"box": {"bounds": {"x": 0, "y": 0, "width": 100, "height": 40}}},
+        "transform": [[a, c, e], [b, d, f]],
+    }})]) else {
+        return;
+    };
+    let text = layers(&fixture)[0];
+    fixture.canvas.select(vec![text]);
+    for local in [(30.0, 0.0), (100.0, 0.0)] {
+        let at = turned * Point::from(local);
+        let canvas = &mut fixture.canvas;
+        let mut effects = canvas.input(down((at.x, at.y), CONTROL)).expect("input");
+        effects.extend(canvas.input(up(1, (at.x, at.y))).expect("input"));
+        assert!(apply(&mut fixture, effects).is_empty(), "{local:?}");
+    }
+}
+
 #[test]
 fn a_locked_layer_does_not_move() {
     let Some(mut fixture) = unscaled(vec![shape(
