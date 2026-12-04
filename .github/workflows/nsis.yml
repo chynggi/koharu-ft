@@ -1,0 +1,71 @@
+name: Check and build NSIS installer
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo apt update
+          sudo apt install --no-install-recommends \
+            libgtk-4-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: koharu-check
+      - run: cargo fmt -- --check
+      - run: cargo check --workspace --all-targets
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run check
+      - run: bun run --filter @koharu/app lint
+
+  nsis:
+    name: NSIS installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: koharu-nsis
+      # bindgen parses MSVC's standard library, which rejects a Clang older
+      # than its Visual Studio's; the runner's own LLVM can lag behind it.
+      - name: Install LLVM
+        uses: momo5502/install-llvm-action@7372aab026498959cff47c82953ba378477d4b00
+        with:
+          version: '22.1.8'
+      # Its postinstall installs the pinned tauri-cli.
+      - run: bun install
+      - name: Build the NSIS installer
+        shell: pwsh
+        run: ./scripts/build-nsis.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: koharu-nsis
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
