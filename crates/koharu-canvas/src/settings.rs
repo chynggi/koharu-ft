@@ -59,9 +59,7 @@ impl Tool {
             | Self::Lasso
             | Self::MagicWand
             | Self::Block
-            | Self::ColorPicker => {
-                Some(CursorIcon::Crosshair)
-            }
+            | Self::ColorPicker => Some(CursorIcon::Crosshair),
             Self::Pan => Some(CursorIcon::Grab),
         }
     }

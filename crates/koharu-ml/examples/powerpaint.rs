@@ -27,6 +27,8 @@ async fn main() -> Result<()> {
     let mask = image::open(cli.mask)?.to_luma8();
     let device = koharu_runtime::device().await?;
     let model = PowerPaint::load(device).await?;
-    model.inference(&image, &mask, &cli.prompt)?.save(cli.output)?;
+    model
+        .inference(&image, &mask, &cli.prompt)?
+        .save(cli.output)?;
     Ok(())
 }

@@ -1,7 +1,7 @@
 mod image;
 mod nn;
-mod traced;
 mod torch;
+mod traced;
 
 pub mod baberu_ocr;
 pub mod flux3_klein;

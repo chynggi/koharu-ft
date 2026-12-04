@@ -72,7 +72,9 @@ impl PowerPaint {
             .join("koharu");
         let embeddings = tokens::split(&text_encoder, &added, &folder)?;
         for (source, part) in [(&unet, "unet"), (&vae, "vae")] {
-            let linked = folder.join(part).join("diffusion_pytorch_model.safetensors");
+            let linked = folder
+                .join(part)
+                .join("diffusion_pytorch_model.safetensors");
             if !linked.is_file() {
                 fs_err::create_dir_all(folder.join(part))?;
                 fs_err::hard_link(source, &linked)?;
