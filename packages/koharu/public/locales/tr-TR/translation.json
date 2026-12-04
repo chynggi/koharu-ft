@@ -56,6 +56,8 @@
   "canvas": {
     "empty": "Başlamak için bir sayfa seçin.",
     "notice": {
+      "clone_needs_layer": "Klonlamak için bir metin bloğu, temizleme veya raster katman seçin.",
+      "clone_needs_source": "Kopyalanacak temiz bir yere {{alt}} ile tıklayın.",
       "eraser_needs_raster": "Silmek için bir raster katman seçin.",
       "fill_needs_raster": "Doldurmak için bir raster katman seçin."
     }
@@ -187,6 +189,7 @@
     "steps": {
       "add_layer": "Yeni katman",
       "add_text": "Metin ekle",
+      "clone_stamp": "Klon Damgası",
       "delete_layers": "Katmanları sil",
       "delete_pages": "Sayfaları sil",
       "detect": "Algılama",
@@ -360,6 +363,7 @@
   },
   "menu": {
     "about": "Hakkında",
+    "actualSize": "%100",
     "adjustments": "Ayarlamalar",
     "checkForUpdates": "Güncellemeleri denetle",
     "closeProject": "Projeyi Kapat",
@@ -373,6 +377,7 @@
     "file": "Dosya",
     "fit": "Pencereye Sığdır",
     "github": "GitHub",
+    "grid": "Izgara",
     "help": "Yardım",
     "history": "Geçmiş",
     "image": "Görüntü",
@@ -380,13 +385,17 @@
     "original": "Orijinali Göster",
     "paste": "Yapıştır",
     "redo": "Yinele",
+    "rulers": "Cetveller",
     "saveDefaultStyles": "Stilleri Varsayılan Olarak Kaydet",
     "selectAllLayers": "Tüm Katmanları Seç",
     "settings": "Ayarlar",
+    "snapToGrid": "Izgaraya Yasla",
     "undo": "Geri Al",
     "unloadModels": "Modelleri bellekten kaldır",
     "useDefaultStyles": "Varsayılan Stilleri Kullan",
-    "view": "Görünüm"
+    "view": "Görünüm",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır"
   },
   "model": {
     "baseUrl": "Temel URL",
@@ -502,6 +511,28 @@
       "animationsDescription": "Menüleri ve iletişim kutularını yumuşakça açar, üzerine gelme ve anahtar değişimlerini akıcı hale getirir. Sistemin hareketi azaltma ayarına uyar."
     },
     "backToEditor": "Düzenleyiciye dön",
+    "canvas": {
+      "background": "Arka plan",
+      "backgroundDescription": "Sayfanın çevresindeki renk. Koyu ya da açık bir sayfanın kenarlarını belli eden bir renk seçin.",
+      "color": "Renk",
+      "colors": {
+        "black": "Siyah",
+        "custom": "Özel",
+        "darkGray": "Koyu gri",
+        "default": "Tema",
+        "lightGray": "Açık gri",
+        "mediumGray": "Orta gri"
+      },
+      "customColor": "Özel renk",
+      "description": "Her sayfayı görüntüleyip düzenlediğiniz yer.",
+      "grid": "Izgara",
+      "gridDescription": "Görünüm menüsünden gösterin ve yaslayın.",
+      "gridlineEvery": "Kılavuz çizgisi aralığı (px)",
+      "spacing": "Aralık",
+      "spacingDescription": "Çizgilerin sayfanın sol üst köşesinden itibaren konumu.",
+      "subdivisions": "Alt bölümler",
+      "title": "Tuval"
+    },
     "gallery": {
       "accounts": "Hesaplar",
       "description": "Hesabınızın erişebildiklerini, örneğin satın aldığınız bölümleri okumak için bir siteye giriş yapın.",
@@ -511,6 +542,24 @@
       "signOutLabel": "{{site}} oturumunu kapat",
       "signedIn": "{{name}} olarak giriş yapıldı",
       "title": "Galeri"
+    },
+    "keyboard": {
+      "description": "Her komutun ve aracın tuşu; başlangıçta Photoshop'unkiler. Bir tuşa tıklayın, sonra yerine kullanılacak tuşa basın.",
+      "layers": "Katmanlar ve Hikâye",
+      "move": "Taşı",
+      "moveDescription": "{{key}} şu anda \"{{holder}}\" için kullanılıyor; onun tuşu kalmayacak.",
+      "moveTitle": "{{key}} tuşu \"{{command}}\" için kullanılsın mı?",
+      "noMatch": "Eşleşen komut yok.",
+      "none": "Yok",
+      "press": "Bir tuşa basın…",
+      "resetAll": "Tümünü sıfırla",
+      "search": "Komut ara",
+      "text": "Metin",
+      "title": "Klavye",
+      "tools": "Araçlar",
+      "copyLayers": "Katmanları kopyala",
+      "duplicateLayers": "Katmanları çoğalt",
+      "pasteLayers": "Katmanları yerine yapıştır"
     },
     "loading": "Tercihler yükleniyor…",
     "pipeline": {
@@ -592,7 +641,9 @@
     },
     "tabs": {
       "appearance": "Görünüm",
+      "canvas": "Tuval",
       "gallery": "Galeri",
+      "keyboard": "Klavye",
       "pipeline": "İşlem hattı",
       "providers": "Sağlayıcılar",
       "typesetting": "Oluşturucu"
@@ -707,23 +758,32 @@
     "weight": "{{name}} kalınlığı"
   },
   "tools": {
+    "aligned": "Hizalanmış",
+    "antialias": "Kenar Yumuşatma",
     "block": "Metin bloğu",
     "brushSize": "Fırça boyutu",
     "brushSizeInput": "Fırça boyutu",
     "brushSizePixels": "Fırça boyutu: {{size}} piksel",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "Klon Damgası",
     "color_picker": "Renk seçici",
+    "contiguous": "Bitişik",
     "decreaseBrushSize": "Fırça boyutunu azalt",
+    "decreaseTolerance": "Toleransı azalt",
     "direct_select": "Doğrudan Seçim",
     "draw": "Çizim",
     "eraser": "Silgi",
     "increaseBrushSize": "Fırça boyutunu artır",
+    "increaseTolerance": "Toleransı artır",
     "lasso": "Kement",
+    "magic_wand": "Sihirli Değnek",
     "marquee": "Dikdörtgen Seçim Çerçevesi",
     "pan": "Kaydır",
     "remove": "Kaldır",
     "select": "Seç",
     "text": "Metin",
+    "tolerance": "Tolerans",
+    "toleranceValue": "Tolerans: {{tolerance}}",
     "bucket": "Boya kovası",
     "ellipse": "Elips",
     "ramp": "Renk rampası",

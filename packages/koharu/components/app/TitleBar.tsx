@@ -14,6 +14,7 @@ import { AdjustDialog, type Adjustment } from '@/components/app/AdjustDialog'
 import { ExportDialog } from '@/components/app/ExportDialog'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
+import { zoomStep } from '@/components/editor/CanvasWorkspace'
 import {
   send,
   useImportPages,
@@ -24,7 +25,7 @@ import {
   useSavePreferences,
 } from '@/lib/queries'
 import { adjustable, adjustColors, applyDefaultStyles, deleteSelection } from '@/lib/scene'
-import { shortcutLabel, shortcuts, useKeyboard } from '@/lib/shortcuts'
+import { useKeyboard, type Shortcut } from '@/lib/shortcuts'
 import { useKoharuStore } from '@/lib/store'
 import {
   commands,
@@ -64,6 +65,10 @@ export function TitleBar() {
   const history = project?.history
   const original = useKoharuStore((state) => state.original)
   const setOriginal = useKoharuStore((state) => state.setOriginal)
+  const rulers = useKoharuStore((state) => state.rulers)
+  const setRulers = useKoharuStore((state) => state.setRulers)
+  const grid = useKoharuStore((state) => state.grid)
+  const setGrid = useKoharuStore((state) => state.setGrid)
   const historyOpen = useKoharuStore((state) => state.historyOpen)
   const setHistoryOpen = useKoharuStore((state) => state.setHistoryOpen)
   const selectedPages = useKoharuStore((state) => state.selectedPages)
@@ -250,19 +255,19 @@ export function TitleBar() {
                 onClick={() => send(commands.undo)}
               >
                 {t('menu.undo')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.undo)}</MenubarShortcut>
+                <KeyShortcut shortcut='undo' />
               </MenubarItem>
               <MenubarItem
                 disabled={!history || history.current >= history.steps.length}
                 onClick={() => send(commands.redo)}
               >
                 {t('menu.redo')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.redo)}</MenubarShortcut>
+                <KeyShortcut shortcut='redo' />
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem disabled={!project || importing} onClick={() => paste.run()}>
                 {t('menu.paste')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.paste)}</MenubarShortcut>
+                <KeyShortcut shortcut='paste' />
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem
@@ -270,7 +275,7 @@ export function TitleBar() {
                 onClick={() => selectLayers(page?.layers.map((layer) => layer.id) ?? [])}
               >
                 {t('menu.selectAllLayers')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.selectAll)}</MenubarShortcut>
+                <KeyShortcut shortcut='selectAll' />
               </MenubarItem>
               <MenubarItem
                 disabled={selectedLayers.length === 0}
@@ -278,7 +283,7 @@ export function TitleBar() {
                 onClick={() => send(deleteSelection, selectedLayers, page?.layers ?? [])}
               >
                 {t('menu.delete')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.delete)}</MenubarShortcut>
+                <KeyShortcut shortcut='delete' />
               </MenubarItem>
               <MenubarSeparator />
               {/* Frees the GPU, as Photoshop's Edit → Purge frees memory. */}
@@ -313,10 +318,23 @@ export function TitleBar() {
 
           <MenubarMenu>
             <MenubarTrigger>{t('menu.view')}</MenubarTrigger>
-            <MenubarContent>
+            {/* As wide as its longest item, so a long label and its shortcut keep one line. */}
+            <MenubarContent className='w-max'>
+              <MenubarItem disabled={!page} onClick={() => zoomStep(1)}>
+                {t('menu.zoomIn')}
+                <KeyShortcut shortcut='zoomIn' />
+              </MenubarItem>
+              <MenubarItem disabled={!page} onClick={() => zoomStep(-1)}>
+                {t('menu.zoomOut')}
+                <KeyShortcut shortcut='zoomOut' />
+              </MenubarItem>
               <MenubarItem disabled={!page} onClick={() => send(commands.fit)}>
                 {t('menu.fit')}
-                <MenubarShortcut>{shortcutLabel(shortcuts.fit)}</MenubarShortcut>
+                <KeyShortcut shortcut='fit' />
+              </MenubarItem>
+              <MenubarItem disabled={!page} onClick={() => send(commands.setZoom, 1)}>
+                {t('menu.actualSize')}
+                <KeyShortcut shortcut='actualSize' />
               </MenubarItem>
               <MenubarCheckboxItem
                 disabled={!page}
@@ -325,8 +343,38 @@ export function TitleBar() {
                 closeOnClick
               >
                 {t('menu.original')}
-                <KeyShortcut code={shortcuts.original} />
+                <KeyShortcut shortcut='original' />
               </MenubarCheckboxItem>
+              <MenubarSeparator />
+              <MenubarCheckboxItem
+                disabled={!page}
+                checked={rulers}
+                onCheckedChange={setRulers}
+                closeOnClick
+              >
+                {t('menu.rulers')}
+                <KeyShortcut shortcut='rulers' />
+              </MenubarCheckboxItem>
+              <MenubarCheckboxItem
+                disabled={!page}
+                checked={grid.shown}
+                onCheckedChange={(shown) => setGrid({ shown })}
+                closeOnClick
+              >
+                {t('menu.grid')}
+                <KeyShortcut shortcut='grid' />
+              </MenubarCheckboxItem>
+              {/* Photoshop snaps to the grid only while it shows. */}
+              <MenubarCheckboxItem
+                disabled={!page || !grid.shown}
+                checked={grid.snap}
+                onCheckedChange={(snap) => setGrid({ snap })}
+                closeOnClick
+              >
+                {t('menu.snapToGrid')}
+                <KeyShortcut shortcut='snap' />
+              </MenubarCheckboxItem>
+              <MenubarSeparator />
               <MenubarCheckboxItem
                 disabled={!page}
                 checked={historyOpen}
@@ -429,10 +477,10 @@ export function TitleBar() {
   )
 }
 
-/** A shortcut on a punctuation key, named by what the user's layout types on the key standing for
- * it; the menu mounts it as it opens, which reads the layout again. */
-function KeyShortcut({ code }: { code: string }) {
-  return <MenubarShortcut>{useKeyboard().label(code)}</MenubarShortcut>
+/** A shortcut's key as the user set it, named by what the user's layout types on it; the menu
+ * mounts it as it opens, which reads the layout again. */
+function KeyShortcut({ shortcut }: { shortcut: Shortcut }) {
+  return <MenubarShortcut>{useKeyboard().label(shortcut)}</MenubarShortcut>
 }
 
 function MenubarTrigger({ className, ...props }: ComponentProps<typeof UiMenubarTrigger>) {

@@ -1,3 +1,61 @@
+## [0.111.0](https://github.com/koharu-rs/koharu/compare/0.110.0..0.111.0) - 2026-12-04
+
+### ⛰️  Features
+
+- Mark an area by colour with the Magic Wand (W), and paint a clean spot of the page over a smear with the Clone Stamp (S) (#1727, #1726) - ([45049da](https://github.com/koharu-rs/koharu/commit/45049dac45c08237e921aa6bab5fc7c7c5dfcd66))
+
+### 📚 Documentation
+
+- Describe the Magic Wand and the Clone Stamp, and their keys (#1727, #1726) - ([65a905d](https://github.com/koharu-rs/koharu/commit/65a905d9815da237ec5632002f626ff954e83454))
+- List the rulers, grid, and snapping keys, and the Canvas settings (#979, #940) - ([e6c0f73](https://github.com/koharu-rs/koharu/commit/e6c0f73d8f90284df4ff98739052b896d707a569))
+
+## [0.110.0](https://github.com/koharu-rs/koharu/compare/0.109.0..0.110.0) - 2026-12-04
+
+### ⛰️  Features
+
+- Change any command's or tool's key in Settings → Keyboard, which asks before taking a key another has and resets to Photoshop's, and show the keys as set in the menus and tooltips ([#1737](https://github.com/koharu-rs/koharu/issues/1737)) - ([d57f93c](https://github.com/koharu-rs/koharu/commit/d57f93cad33a5d3e96b122871a36ba0c30a05003))
+- Zoom in, zoom out, and show the page at 100% on Photoshop's keys, Ctrl+=, Ctrl+-, and Ctrl+1, also in the View menu ([#1767](https://github.com/koharu-rs/koharu/issues/1767)) - ([a74acb7](https://github.com/koharu-rs/koharu/commit/a74acb7d5d0e89c0080908ceef676265cea4de39))
+- Open a double-clicked .khr where it is, and import an image, CBZ, CBR, or PDF opened with Koharu, also while it runs ([#1775](https://github.com/koharu-rs/koharu/issues/1775)) - ([e863014](https://github.com/koharu-rs/koharu/commit/e8630149c018f0bbe8076d2c2dfb4512f0b30669))
+- Keep the computer awake while a run or a download goes on ([#1752](https://github.com/koharu-rs/koharu/issues/1752)) - ([311e17a](https://github.com/koharu-rs/koharu/commit/311e17acb7e52548c01af5eeed50f9b269ca0981))
+- Draw as wide as a pen presses, erase with its eraser end whatever the tool, and end a pen's stroke on the button its press held ([#147](https://github.com/koharu-rs/koharu/issues/147)) - ([5881c8c](https://github.com/koharu-rs/koharu/commit/5881c8c0cbf0e0170fd90d4babf6cacc3bfe6858))
+
+### 🐛 Bug Fixes
+
+- Name a key's holder once in Settings → Keyboard's Japanese and Korean move prompt ([#1737](https://github.com/koharu-rs/koharu/issues/1737)) - ([3677efb](https://github.com/koharu-rs/koharu/commit/3677efbe4f74456335038a3be13cd4a0202b333a))
+- Convert an imported page from its embedded colour profile to sRGB, so an Adobe RGB or print grey page comes in as a browser shows it ([#1783](https://github.com/koharu-rs/koharu/issues/1783)) - ([4c333eb](https://github.com/koharu-rs/koharu/commit/4c333eb7702997e52d89be409dd05c54a0de6155))
+- Import a scanned PDF's pages at the scan's own size ([#1776](https://github.com/koharu-rs/koharu/issues/1776)) - ([9c0f18a](https://github.com/koharu-rs/koharu/commit/9c0f18a9b8f28a82c3bd0ba57f9aefbb7937b723))
+
+### 📚 Documentation
+
+- Say how to give a tool or command another key in Settings → Keyboard ([#1737](https://github.com/koharu-rs/koharu/issues/1737)) - ([f0df99b](https://github.com/koharu-rs/koharu/commit/f0df99bb45f024bf9ec0b2d1aad51c8604ef9cb8))
+- List the zoom keys, Ctrl+=, Ctrl+-, and Ctrl+1 ([#1767](https://github.com/koharu-rs/koharu/issues/1767)) - ([cfbd43b](https://github.com/koharu-rs/koharu/commit/cfbd43b3cb267860dc2dd20dcef510c05d1a0e49))
+- Keep the computer awake while a run or a download goes on - ([a122ca2](https://github.com/koharu-rs/koharu/commit/a122ca22167fbe6b6f01f3fa1cac701f88b74e65))
+- Say a scanned PDF's page comes in at the scan's own size ([#1776](https://github.com/koharu-rs/koharu/issues/1776)) - ([a10861f](https://github.com/koharu-rs/koharu/commit/a10861f2c18d73d16a4a7e95db9327484f868506))
+- Explain how an imported page's colour profile becomes sRGB ([#1783](https://github.com/koharu-rs/koharu/issues/1783)) - ([b1adf6c](https://github.com/koharu-rs/koharu/commit/b1adf6c61b079aac5d058ab3790c9215bb7127dc))
+
+## [0.109.0](https://github.com/koharu-rs/koharu/compare/0.108.0..0.109.0) - 2026-12-04
+
+### ⛰️  Features
+
+- Pick the color around the page in Settings → Canvas, as Photoshop's canvas color, so a dark or a light page's edges show ([#940](https://github.com/koharu-rs/koharu/issues/940)) - ([b0d8e4b](https://github.com/koharu-rs/koharu/commit/b0d8e4b35f495fb8944a62897089c8eb46ea256e))
+- Show rulers and a grid on the canvas, snap moves, resizes, and new boxes to the grid, and turn in 15° steps with Shift ([#979](https://github.com/koharu-rs/koharu/issues/979)) - ([104bac6](https://github.com/koharu-rs/koharu/commit/104bac69a00238b03b53f1d30eb4992fbf1a4a8f))
+
+### 🐛 Bug Fixes
+
+- Translate each page after the project's earlier pages as they are now, so a corrected name carries on and reopening the project loses nothing - ([0949be2](https://github.com/koharu-rs/koharu/commit/0949be2c0ee8cf174979ffdca08e81747670c2f0))
+
+## [0.108.0](https://github.com/koharu-rs/koharu/compare/0.107.1..0.108.0) - 2026-12-04
+
+### ⛰️  Features
+
+- Distort a text by Ctrl-dragging a corner, or put it in perspective with Ctrl+Alt+Shift, still editable, in project format 1.4.0 ([#433](https://github.com/koharu-rs/koharu/issues/433)) - ([1c4d689](https://github.com/koharu-rs/koharu/commit/1c4d689a516a5782e4cb4727ffb7dad61b99d449))
+- Skew a layer by Ctrl-dragging a side, as Photoshop's Free Transform does (part of #433) - ([e233c71](https://github.com/koharu-rs/koharu/commit/e233c71199a02303841b7b2f00df2b8a349d743c))
+
+### 🐛 Bug Fixes
+
+- Keep a perspective drag on the side it started along, stop a distort before a side collapses, and outline a steep frame through its corners ([#433](https://github.com/koharu-rs/koharu/issues/433)) - ([8986abb](https://github.com/koharu-rs/koharu/commit/8986abb7273e43b81496a3426d85eba7770f2417))
+- Take an OpenAI-compatible server's context window from its model list when none is set - ([7a07880](https://github.com/koharu-rs/koharu/commit/7a07880ec89d83ba5052d7404046b94ba8007739))
+
 ## [0.107.1](https://github.com/koharu-rs/koharu/compare/0.107.0..0.107.1) - 2026-12-03
 
 ### 🐛 Bug Fixes

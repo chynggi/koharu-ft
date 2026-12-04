@@ -56,6 +56,8 @@
   "canvas": {
     "empty": "시작할 페이지를 선택하세요.",
     "notice": {
+      "clone_needs_layer": "복제할 텍스트 블록, 정리 또는 래스터 레이어를 선택하세요.",
+      "clone_needs_source": "{{alt}}+클릭으로 복제할 깨끗한 곳을 지정하세요.",
       "eraser_needs_raster": "지우려면 래스터 레이어를 선택하세요.",
       "fill_needs_raster": "채우려면 래스터 레이어를 선택하세요."
     }
@@ -187,6 +189,7 @@
     "steps": {
       "add_layer": "새 레이어",
       "add_text": "텍스트 추가",
+      "clone_stamp": "복제 도장",
       "delete_layers": "레이어 삭제",
       "delete_pages": "페이지 삭제",
       "detect": "감지",
@@ -360,6 +363,7 @@
   },
   "menu": {
     "about": "정보",
+    "actualSize": "100%",
     "adjustments": "조정",
     "checkForUpdates": "업데이트 확인",
     "closeProject": "프로젝트 닫기",
@@ -373,6 +377,7 @@
     "file": "파일",
     "fit": "창에 맞춤",
     "github": "GitHub",
+    "grid": "격자",
     "help": "도움말",
     "history": "작업 내역",
     "image": "이미지",
@@ -380,13 +385,17 @@
     "original": "원본 보기",
     "paste": "붙여넣기",
     "redo": "다시 실행",
+    "rulers": "눈금자",
     "saveDefaultStyles": "서체를 기본값으로 저장",
     "selectAllLayers": "모든 레이어 선택",
     "settings": "설정",
+    "snapToGrid": "격자에 물리기",
     "undo": "실행 취소",
     "unloadModels": "모델 언로드",
     "useDefaultStyles": "기본 서체 사용",
-    "view": "보기"
+    "view": "보기",
+    "zoomIn": "확대",
+    "zoomOut": "축소"
   },
   "model": {
     "baseUrl": "기본 URL",
@@ -502,6 +511,28 @@
       "animationsDescription": "메뉴와 대화 상자를 페이드로 표시하고 마우스오버와 스위치 변화를 부드럽게 합니다. 시스템의 동작 줄이기 설정을 따릅니다."
     },
     "backToEditor": "편집기로 돌아가기",
+    "canvas": {
+      "background": "배경",
+      "backgroundDescription": "페이지 주변의 색입니다. 어두운 페이지나 밝은 페이지의 가장자리가 잘 보이는 색을 고르세요.",
+      "color": "색상",
+      "colors": {
+        "black": "검정",
+        "custom": "사용자 정의",
+        "darkGray": "진한 회색",
+        "default": "테마",
+        "lightGray": "밝은 회색",
+        "mediumGray": "중간 회색"
+      },
+      "customColor": "사용자 정의 색상",
+      "description": "각 페이지를 보고 편집하는 곳입니다.",
+      "grid": "격자",
+      "gridDescription": "보기 메뉴에서 표시하고 물릴 수 있습니다.",
+      "gridlineEvery": "격자선 간격(px)",
+      "spacing": "간격",
+      "spacingDescription": "페이지 왼쪽 위에서부터 선이 놓이는 위치입니다.",
+      "subdivisions": "세분",
+      "title": "캔버스"
+    },
     "gallery": {
       "accounts": "계정",
       "description": "사이트에 로그인하면 구매한 화 등 계정으로 볼 수 있는 내용을 읽을 수 있습니다.",
@@ -511,6 +542,24 @@
       "signOutLabel": "{{site}}에서 로그아웃",
       "signedIn": "{{name}}(으)로 로그인됨",
       "title": "갤러리"
+    },
+    "keyboard": {
+      "description": "각 명령과 도구의 키입니다. 처음에는 Photoshop과 같습니다. 키를 클릭한 다음 대신 쓸 키를 누르세요.",
+      "layers": "레이어 및 스토리",
+      "move": "옮기기",
+      "moveDescription": "{{key}} 키는 지금 \"{{holder}}\"의 키이며, 옮기면 해당 항목에는 키가 없어집니다.",
+      "moveTitle": "{{key}} 키를 \"{{command}}\"(으)로 옮길까요?",
+      "noMatch": "일치하는 명령이 없습니다.",
+      "none": "없음",
+      "press": "키를 누르세요…",
+      "resetAll": "모두 재설정",
+      "search": "명령 검색",
+      "text": "텍스트",
+      "title": "키보드",
+      "tools": "도구",
+      "copyLayers": "레이어 복사",
+      "duplicateLayers": "레이어 복제",
+      "pasteLayers": "레이어 제자리에 붙여넣기"
     },
     "loading": "환경 설정 불러오는 중…",
     "pipeline": {
@@ -592,7 +641,9 @@
     },
     "tabs": {
       "appearance": "모양",
+      "canvas": "캔버스",
       "gallery": "갤러리",
+      "keyboard": "키보드",
       "pipeline": "파이프라인",
       "providers": "제공자",
       "typesetting": "렌더러"
@@ -707,23 +758,32 @@
     "weight": "{{name}} 굵기"
   },
   "tools": {
+    "aligned": "정렬",
+    "antialias": "앤티 앨리어스",
     "block": "텍스트 블록",
     "brushSize": "브러시 크기",
     "brushSizeInput": "브러시 크기",
     "brushSizePixels": "브러시 크기: {{size}}픽셀",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "복제 도장",
     "color_picker": "색상 선택기",
+    "contiguous": "인접",
     "decreaseBrushSize": "브러시 크기 줄이기",
+    "decreaseTolerance": "허용치 줄이기",
     "direct_select": "직접 선택",
     "draw": "그리기",
     "eraser": "지우개",
     "increaseBrushSize": "브러시 크기 늘리기",
+    "increaseTolerance": "허용치 늘리기",
     "lasso": "올가미",
+    "magic_wand": "자동 선택",
     "marquee": "사각형 선택 윤곽",
     "pan": "이동",
     "remove": "제거",
     "select": "선택",
     "text": "텍스트",
+    "tolerance": "허용치",
+    "toleranceValue": "허용치: {{tolerance}}",
     "bucket": "페인트 통",
     "ellipse": "타원",
     "ramp": "색상 램프",

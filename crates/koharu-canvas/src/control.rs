@@ -328,8 +328,20 @@ impl Control {
 
     /// The page-space map that takes it onto `quad`, its corners clockwise
     /// from the top left on the page, as a distort or a perspective puts
-    /// them; `None` for a quad that isn't convex.
-    pub fn onto(&self, quad: [Point; 4]) -> Option<Projection> {
+    /// them. `None` for a quad turned inside out, or one with a corner
+    /// nearer the line between its neighbours than `reach`, or than it is
+    /// now if it's nearer already: a corner that near is all but on a side
+    /// or on another corner, too close to grab apart, and the map onto so
+    /// flat a quad crushes the text toward one side.
+    pub fn onto(&self, quad: [Point; 4], reach: f64) -> Option<Projection> {
+        let now = offsets(self.corners());
+        let turn = now[0].signum();
+        let margin = now
+            .iter()
+            .fold(reach, |margin, &offset| margin.min(offset * turn));
+        if !offsets(quad).iter().all(|&offset| offset * turn >= margin) {
+            return None;
+        }
         Some(Projection::rect_onto(self.local, quad)? * self.transform.inverse()?)
     }
 
@@ -343,30 +355,30 @@ impl Control {
         corners
     }
 
-    /// Its corners on the page with `corner` dragged `by` along one of the
-    /// two sides that meet there, as Photoshop's Perspective drags one: the
-    /// side the drag runs more along, whose other corner goes the mirror
-    /// way, so the side narrows or widens about its middle.
-    pub fn in_perspective(&self, corner: Handle, by: Vec2) -> [Point; 4] {
-        let mut corners = self.corners();
-        let Some(index) = corner.corner() else {
-            return corners;
-        };
-        // The drag's part along the side to the corner `other`.
-        let along = |other: usize| {
-            let side = corners[other] - corners[index];
-            let length = side.hypot();
-            let part = match length > 0.0 {
-                true => side * (by.dot(side) / (length * length)),
-                false => Vec2::ZERO,
-            };
-            (other, part)
-        };
-        let [next, previous] = [(index + 1) % 4, (index + 3) % 4].map(along);
-        let (other, part) = match next.1.hypot() >= previous.1.hypot() {
+    /// The corner a perspective from `corner` moves the mirror way: the
+    /// other end of the side that meets there that the drag `by` runs more
+    /// along.
+    pub fn mirror(&self, corner: Handle, by: Vec2) -> Option<Handle> {
+        let index = corner.corner()?;
+        let corners = self.corners();
+        let run = |other: usize| along(corners[other] - corners[index], by).hypot();
+        let [next, previous] = [(index + 1) % 4, (index + 3) % 4];
+        let other = match run(next) >= run(previous) {
             true => next,
             false => previous,
         };
+        Some(CORNERS[other])
+    }
+
+    /// Its corners on the page with `corner` dragged `by` along its side to
+    /// `mirror`, which goes the mirror way, as Photoshop's Perspective drags
+    /// one: the side narrows or widens about its middle.
+    pub fn in_perspective(&self, corner: Handle, mirror: Handle, by: Vec2) -> [Point; 4] {
+        let mut corners = self.corners();
+        let (Some(index), Some(other)) = (corner.corner(), mirror.corner()) else {
+            return corners;
+        };
+        let part = along(corners[other] - corners[index], by);
         corners[index] += part;
         corners[other] -= part;
         corners
@@ -402,12 +414,45 @@ impl Control {
     /// The turn about its centre that takes the pointer from `from` to `to`,
     /// as the editor's `rotateFrame` turned.
     pub fn turn(&self, from: Point, to: Point) -> Affine {
-        let center = self.page(self.local.center());
+        self.angle(from, to).map_or(Affine::IDENTITY, |angle| {
+            Affine::rotate_about(angle, self.center())
+        })
+    }
+
+    /// The pointer at `to` moved about its centre so the turn from `from`
+    /// leaves its top side at a multiple of `step` radians on the page, and
+    /// a text set at a slant turns back level.
+    pub fn turned_to_step(&self, from: Point, to: Point, step: f64) -> Point {
+        let Some(angle) = self.angle(from, to) else {
+            return to;
+        };
+        let [nw, ne, ..] = self.corners();
+        let top = (ne - nw).atan2();
+        let stepped = ((top + angle) / step).round() * step - top;
+        Affine::rotate_about(stepped, self.center()) * from
+    }
+
+    /// Its centre on the page.
+    fn center(&self) -> Point {
+        self.page(self.local.center())
+    }
+
+    /// The angle about its centre from `from` to `to`; `None` when either is
+    /// on the centre, which gives no direction.
+    fn angle(&self, from: Point, to: Point) -> Option<f64> {
+        let center = self.center();
         let (from, to) = (from - center, to - center);
-        if from.hypot() <= 1e-6 || to.hypot() <= 1e-6 {
-            return Affine::IDENTITY;
-        }
-        Affine::rotate_about(from.cross(to).atan2(from.dot(to)), center)
+        (from.hypot() > 1e-6 && to.hypot() > 1e-6).then(|| from.cross(to).atan2(from.dot(to)))
+    }
+
+    /// Whether its sides run along the page's axes: it isn't skewed or
+    /// distorted, and it's level or turned a quarter.
+    pub fn upright(&self) -> bool {
+        self.transform.affine().is_some_and(|affine| {
+            let [a, b, c, d, ..] = affine.as_coeffs();
+            let level = |value: f64| value.abs() < 1e-9;
+            (level(b) && level(c)) || (level(a) && level(d))
+        })
     }
 
     /// It carried along the page-space map `by`.
@@ -448,16 +493,22 @@ const CORNERS: [Handle; 4] = [
 ];
 
 /// `local`'s outline on the page through `map`: a polygon, as a projective
-/// map keeps lines straight, cut first where `local` reaches the horizon,
-/// for a frame that grew past it, so what shows of it is outlined.
+/// map keeps lines straight, of its corners however foreshortened, or for
+/// a frame that grew past the horizon, of what's in front, cut first where
+/// it crosses.
 fn outline(local: Rect, map: Projection) -> BezPath {
     if let Some(affine) = map.affine() {
         return affine * local.to_path(0.1);
     }
     let corners = corners(local);
     let ws = corners.map(|corner| map.w(corner));
-    // Cut short of the horizon itself, which lies at infinity on the page.
-    let floor = ws.iter().copied().fold(0.0, f64::max) * 1e-3;
+    // A corner's `w` only says how foreshortened it is until one crosses:
+    // then the cut stops short of the horizon, which lies at infinity on the
+    // page.
+    let floor = match ws.iter().all(|&w| w > f64::EPSILON) {
+        true => 0.0,
+        false => ws.iter().copied().fold(0.0, f64::max) * 1e-3,
+    };
     let mut kept = Vec::new();
     for index in 0..4 {
         let next = (index + 1) % 4;
@@ -477,6 +528,25 @@ fn outline(local: Rect, map: Projection) -> BezPath {
         path.close_path();
     }
     path
+}
+
+/// The part of `by` along `side`; none along a side with no length.
+fn along(side: Vec2, by: Vec2) -> Vec2 {
+    match side.hypot2() > 0.0 {
+        true => side * (by.dot(side) / side.hypot2()),
+        false => Vec2::ZERO,
+    }
+}
+
+/// How far each of `quad`'s corners stands off the line between its
+/// neighbours, signed by the way the quad turns there: all one sign for a
+/// convex quad, and not a number where the neighbours meet.
+fn offsets(quad: [Point; 4]) -> [f64; 4] {
+    [0, 1, 2, 3].map(|index| {
+        let (previous, next) = (quad[(index + 3) % 4], quad[(index + 1) % 4]);
+        let across = next - previous;
+        across.cross(quad[index] - previous) / across.hypot()
+    })
 }
 
 /// `rect`'s corners, clockwise from the top left.

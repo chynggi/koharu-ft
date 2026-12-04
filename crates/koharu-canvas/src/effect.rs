@@ -42,4 +42,8 @@ pub enum Effect {
 pub enum Notice {
     EraserNeedsRaster,
     FillNeedsRaster,
+    /// The clone stamp has no source until an Alt-click sets one.
+    CloneNeedsSource,
+    /// The clone stamp paints only a selected raster, clean-up, or block.
+    CloneNeedsLayer,
 }

@@ -10,13 +10,13 @@ use kurbo::{Point, Rect};
 use parking_lot::Mutex;
 
 use crate::{
-    Brush, Colors, Effect, Tool,
+    Brush, Colors, Effect, Grid, Stamp, Tool, Wand,
     draw::overlay::Overlay,
     selection::Selection,
     snapshot::Snapshot,
     tools::{
         block,
-        brush::{Resize, Stroke},
+        brush::{Resize, Source, Stroke},
         direct::{Pick, Reshape},
         mark::Mark,
         pan::Pan,
@@ -35,6 +35,11 @@ pub(crate) struct Context<'a> {
     pub selection: &'a Selection,
     pub tool: Tool,
     pub brush: Brush,
+    pub wand: Wand,
+    pub stamp: Stamp,
+    /// Where the clone stamp copies from, once an Alt-click set it.
+    pub source: Option<Source>,
+    pub grid: Grid,
     pub colors: Colors,
     /// Locked only to read pixels.
     pub session: &'a Mutex<Session>,
@@ -100,8 +105,8 @@ impl Gesture {
     pub fn moved(&mut self, cx: &Context, samples: &[Sample]) -> Vec<Effect> {
         match self {
             Self::Marquee(marquee) => marquee.moved(samples),
-            Self::Transform(transform) => transform.moved(samples),
-            Self::Draft(draft) | Self::Block(draft) => draft.moved(samples),
+            Self::Transform(transform) => transform.moved(cx, samples),
+            Self::Draft(draft) | Self::Block(draft) => draft.moved(cx, samples),
             Self::Shape(draft) => draft.moved(samples),
             Self::Pan(pan) => return pan.moved(samples),
             Self::Stroke(stroke) => return stroke.moved(cx, samples),
@@ -111,6 +116,18 @@ impl Gesture {
             Self::Mark(mark) => mark.moved(samples),
         }
         Vec::new()
+    }
+
+    /// Follows modifiers pressed or let go with the pointer still at
+    /// `sample`, as Photoshop's snapping and Shift's steps do; whether the
+    /// gesture reads them, which a transform and a box do.
+    pub fn modified(&mut self, cx: &Context, sample: Sample) -> bool {
+        match self {
+            Self::Transform(transform) => transform.moved(cx, &[sample]),
+            Self::Draft(draft) | Self::Block(draft) => draft.moved(cx, &[sample]),
+            _ => return false,
+        }
+        true
     }
 
     /// What the gesture leaves when its pointer lifts.
@@ -139,7 +156,7 @@ impl Gesture {
             Self::Draft(draft) | Self::Block(draft) => draft.preview(overlay),
             Self::Shape(draft) => draft.preview(cx, overlay),
             Self::Pan(_) => {}
-            Self::Stroke(stroke) => stroke.preview(cx, overlay),
+            Self::Stroke(stroke) => return stroke.preview(cx, overlay),
             Self::ResizeBrush(resize) => resize.preview(overlay),
             Self::Reshape(reshape) => reshape.preview(overlay),
             Self::Pick(pick) => pick.preview(overlay),

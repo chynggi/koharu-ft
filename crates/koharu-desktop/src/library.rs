@@ -71,7 +71,12 @@ impl Library {
             khrproj::migrate(&old, &path, preferred()?)
                 .with_context(|| format!("failed to upgrade {}", old.display()))?;
         }
-        Session::open(&path, preferred()?)
+        self.load(&path)
+    }
+
+    /// The project file at `path`, in this folder or not.
+    pub fn load(&self, path: &Path) -> Result<Session> {
+        Session::open(path, preferred()?)
             .with_context(|| format!("failed to open {}", path.display()))
     }
 

@@ -56,6 +56,8 @@
   "canvas": {
     "empty": "請選擇頁面以開始。",
     "notice": {
+      "clone_needs_layer": "請先選擇文字區塊、清理或點陣圖層再仿製。",
+      "clone_needs_source": "請按住 {{alt}} 點按一處乾淨的地方，作為仿製來源。",
       "eraser_needs_raster": "請先選擇點陣圖層再擦除。",
       "fill_needs_raster": "請先選擇點陣圖層再填色。"
     }
@@ -187,6 +189,7 @@
     "steps": {
       "add_layer": "新增圖層",
       "add_text": "新增文字",
+      "clone_stamp": "仿製印章",
       "delete_layers": "刪除圖層",
       "delete_pages": "刪除頁面",
       "detect": "偵測",
@@ -360,6 +363,7 @@
   },
   "menu": {
     "about": "關於",
+    "actualSize": "100%",
     "adjustments": "調整",
     "checkForUpdates": "檢查更新",
     "closeProject": "關閉專案",
@@ -373,6 +377,7 @@
     "file": "檔案",
     "fit": "適應視窗",
     "github": "GitHub",
+    "grid": "格點",
     "help": "說明",
     "history": "步驟記錄",
     "image": "影像",
@@ -380,13 +385,17 @@
     "original": "顯示原圖",
     "paste": "貼上",
     "redo": "重做",
+    "rulers": "尺標",
     "saveDefaultStyles": "將書體存為預設",
     "selectAllLayers": "選取所有圖層",
     "settings": "設定",
+    "snapToGrid": "靠齊格點",
     "undo": "復原",
     "unloadModels": "卸載模型",
     "useDefaultStyles": "使用預設書體",
-    "view": "檢視"
+    "view": "檢視",
+    "zoomIn": "放大",
+    "zoomOut": "縮小"
   },
   "model": {
     "baseUrl": "基礎 URL",
@@ -502,6 +511,28 @@
       "animationsDescription": "讓選單與對話方塊淡入淡出，並平滑懸停與開關變化。遵循系統的減少動態效果設定。"
     },
     "backToEditor": "返回編輯器",
+    "canvas": {
+      "background": "背景",
+      "backgroundDescription": "頁面周圍的顏色。選擇能讓深色或淺色頁面邊緣清楚可見的顏色。",
+      "color": "顏色",
+      "colors": {
+        "black": "黑色",
+        "custom": "自訂",
+        "darkGray": "深灰色",
+        "default": "主題",
+        "lightGray": "淺灰色",
+        "mediumGray": "中灰色"
+      },
+      "customColor": "自訂顏色",
+      "description": "檢視與編輯每一頁的地方。",
+      "grid": "格點",
+      "gridDescription": "從「檢視」選單顯示格點並靠齊。",
+      "gridlineEvery": "格線間隔（像素）",
+      "spacing": "間距",
+      "spacingDescription": "格線從頁面左上角起的位置。",
+      "subdivisions": "細分",
+      "title": "畫布"
+    },
     "gallery": {
       "accounts": "帳號",
       "description": "登入網站後，可以閱讀帳號能看的內容，例如已購買的章節。",
@@ -511,6 +542,24 @@
       "signOutLabel": "登出 {{site}}",
       "signedIn": "已登入為 {{name}}",
       "title": "圖庫"
+    },
+    "keyboard": {
+      "description": "每個命令與工具的快速鍵，起初與 Photoshop 相同。按一下某個鍵，再按下要改用的鍵。",
+      "layers": "圖層與故事",
+      "move": "移動",
+      "moveDescription": "{{key}} 目前是「{{holder}}」的快速鍵，移走後它將沒有快速鍵。",
+      "moveTitle": "要將 {{key}} 移到「{{command}}」嗎？",
+      "noMatch": "沒有符合的命令。",
+      "none": "無",
+      "press": "請按鍵…",
+      "resetAll": "全部重設",
+      "search": "搜尋命令",
+      "text": "文字",
+      "title": "鍵盤",
+      "tools": "工具",
+      "copyLayers": "拷貝圖層",
+      "duplicateLayers": "建立圖層副本",
+      "pasteLayers": "原地貼上圖層"
     },
     "loading": "正在載入偏好設定…",
     "pipeline": {
@@ -592,7 +641,9 @@
     },
     "tabs": {
       "appearance": "外觀",
+      "canvas": "畫布",
       "gallery": "圖庫",
+      "keyboard": "鍵盤",
       "pipeline": "流程",
       "providers": "提供者",
       "typesetting": "渲染器"
@@ -707,23 +758,32 @@
     "weight": "{{name}}字重"
   },
   "tools": {
+    "aligned": "對齊",
+    "antialias": "消除鋸齒",
     "block": "文字區塊",
     "brushSize": "筆刷大小",
     "brushSizeInput": "筆刷大小",
     "brushSizePixels": "筆刷大小：{{size}} 像素",
     "brushSizeShort": "{{size}} 像素",
+    "clone_stamp": "仿製印章",
     "color_picker": "取色器",
+    "contiguous": "連續的",
     "decreaseBrushSize": "減少筆刷大小",
+    "decreaseTolerance": "降低容許度",
     "direct_select": "直接選取",
     "draw": "繪圖",
     "eraser": "橡皮擦",
     "increaseBrushSize": "增加筆刷大小",
+    "increaseTolerance": "提高容許度",
     "lasso": "套索",
+    "magic_wand": "魔術棒",
     "marquee": "矩形選取畫面",
     "pan": "平移",
     "remove": "移除",
     "select": "選取",
     "text": "文字",
+    "tolerance": "容許度",
+    "toleranceValue": "容許度：{{tolerance}}",
     "bucket": "油漆桶",
     "ellipse": "橢圓",
     "ramp": "顏色漸變",

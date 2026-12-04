@@ -4,7 +4,7 @@
 use std::{io::Cursor, sync::Arc};
 
 use image::ImageFormat;
-use koharu_canvas::{Brush, Colors, Rect, RubyEdit, Story, Tool, Vec2};
+use koharu_canvas::{Brush, Colors, Grid, Rect, RubyEdit, Stamp, Story, Tool, Vec2, Wand};
 use koharu_scene::{CharStyle, LayerId};
 use serde::Deserialize;
 use specta::Type;
@@ -49,6 +49,18 @@ pub fn set_brush(app: State<'_, Arc<App>>, brush: Brush) {
 
 #[tauri::command]
 #[specta::specta]
+pub fn set_wand(app: State<'_, Arc<App>>, wand: Wand) {
+    app.screen.set_wand(wand);
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_stamp(app: State<'_, Arc<App>>, stamp: Stamp) {
+    app.screen.set_stamp(stamp);
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn set_colors(app: State<'_, Arc<App>>, colors: Colors) {
     app.screen.set_colors(colors);
 }
@@ -67,6 +79,21 @@ pub fn set_story(app: State<'_, Arc<App>>, story: Story) {
 #[specta::specta]
 pub fn set_original(app: State<'_, Arc<App>>, original: bool) {
     app.screen.set_original(original);
+}
+
+/// Whether the rulers show along the canvas's top and left, as Photoshop's
+/// View → Rulers.
+#[tauri::command]
+#[specta::specta]
+pub fn set_rulers(app: State<'_, Arc<App>>, rulers: bool) {
+    app.screen.set_rulers(rulers);
+}
+
+/// The grid over the page, and whether a drag snaps to it.
+#[tauri::command]
+#[specta::specta]
+pub fn set_grid(app: State<'_, Arc<App>>, grid: Grid) {
+    app.screen.set_grid(grid);
 }
 
 /// Fits the page in the canvas, as the fit shortcut does.
@@ -99,8 +126,8 @@ pub fn nudge(app: State<'_, Arc<App>>, dx: f64, dy: f64) {
     app.screen.nudge(Arc::clone(&app), Vec2::new(dx, dy));
 }
 
-/// Drops the area the marquee and the lasso marked, as Photoshop's Deselect
-/// does.
+/// Drops the area the marquee, the lasso, and the magic wand marked, as
+/// Photoshop's Deselect does.
 #[tauri::command]
 #[specta::specta]
 pub fn deselect(app: State<'_, Arc<App>>) {

@@ -56,6 +56,8 @@
   "canvas": {
     "empty": "Selecciona una página para empezar.",
     "notice": {
+      "clone_needs_layer": "Selecciona un bloque de texto, una limpieza o una capa ráster donde clonar.",
+      "clone_needs_source": "Haz clic con {{alt}} en una zona limpia para copiarla.",
       "eraser_needs_raster": "Selecciona una capa ráster para borrar.",
       "fill_needs_raster": "Selecciona una capa ráster para rellenar."
     }
@@ -187,6 +189,7 @@
     "steps": {
       "add_layer": "Nueva capa",
       "add_text": "Añadir texto",
+      "clone_stamp": "Tampón de clonar",
       "delete_layers": "Eliminar capas",
       "delete_pages": "Eliminar páginas",
       "detect": "Detección",
@@ -360,6 +363,7 @@
   },
   "menu": {
     "about": "Acerca de",
+    "actualSize": "100%",
     "adjustments": "Ajustes",
     "checkForUpdates": "Buscar actualizaciones",
     "closeProject": "Cerrar proyecto",
@@ -373,6 +377,7 @@
     "file": "Archivo",
     "fit": "Ajustar a la ventana",
     "github": "GitHub",
+    "grid": "Cuadrícula",
     "help": "Ayuda",
     "history": "Historia",
     "image": "Imagen",
@@ -380,13 +385,17 @@
     "original": "Mostrar original",
     "paste": "Pegar",
     "redo": "Rehacer",
+    "rulers": "Reglas",
     "saveDefaultStyles": "Guardar estilos como predeterminados",
     "selectAllLayers": "Seleccionar todas las capas",
     "settings": "Ajustes",
+    "snapToGrid": "Ajustar a la cuadrícula",
     "undo": "Deshacer",
     "unloadModels": "Liberar los modelos",
     "useDefaultStyles": "Usar estilos predeterminados",
-    "view": "Ver"
+    "view": "Ver",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
   },
   "model": {
     "baseUrl": "URL base",
@@ -502,6 +511,28 @@
       "animationsDescription": "Funde menús y diálogos y suaviza los cambios al pasar el cursor y en los interruptores. Respeta el ajuste del sistema para reducir el movimiento."
     },
     "backToEditor": "Volver al editor",
+    "canvas": {
+      "background": "Fondo",
+      "backgroundDescription": "El color alrededor de la página. Elige uno que destaque los bordes de una página oscura o clara.",
+      "color": "Color",
+      "colors": {
+        "black": "Negro",
+        "custom": "Personalizado",
+        "darkGray": "Gris oscuro",
+        "default": "Tema",
+        "lightGray": "Gris claro",
+        "mediumGray": "Gris medio"
+      },
+      "customColor": "Color personalizado",
+      "description": "Donde ves y editas cada página.",
+      "grid": "Cuadrícula",
+      "gridDescription": "Muéstrala y ajusta a ella desde el menú Ver.",
+      "gridlineEvery": "Línea cada (px)",
+      "spacing": "Espaciado",
+      "spacingDescription": "Dónde caen sus líneas, desde la esquina superior izquierda de la página.",
+      "subdivisions": "Subdivisiones",
+      "title": "Lienzo"
+    },
     "gallery": {
       "accounts": "Cuentas",
       "description": "Inicia sesión en un sitio para leer lo que permite tu cuenta, como los capítulos que compraste.",
@@ -511,6 +542,24 @@
       "signOutLabel": "Cerrar sesión en {{site}}",
       "signedIn": "Sesión iniciada como {{name}}",
       "title": "Galería"
+    },
+    "keyboard": {
+      "description": "La tecla de cada comando y herramienta, las de Photoshop para empezar. Haz clic en una tecla y pulsa la que quieras usar en su lugar.",
+      "layers": "Capas y Guion",
+      "move": "Mover",
+      "moveDescription": "{{key}} es ahora de {{holder}}, que se quedará sin tecla.",
+      "moveTitle": "¿Mover {{key}} a {{command}}?",
+      "noMatch": "Ningún comando coincide.",
+      "none": "Ninguna",
+      "press": "Pulsa una tecla…",
+      "resetAll": "Restablecer todo",
+      "search": "Buscar comandos",
+      "text": "Texto",
+      "title": "Teclado",
+      "tools": "Herramientas",
+      "copyLayers": "Copiar capas",
+      "duplicateLayers": "Duplicar capas",
+      "pasteLayers": "Pegar capas en el sitio"
     },
     "loading": "Cargando preferencias…",
     "pipeline": {
@@ -592,7 +641,9 @@
     },
     "tabs": {
       "appearance": "Apariencia",
+      "canvas": "Lienzo",
       "gallery": "Galería",
+      "keyboard": "Teclado",
       "pipeline": "Canalización",
       "providers": "Proveedores",
       "typesetting": "Renderizador"
@@ -707,23 +758,32 @@
     "weight": "Grosor de {{name}}"
   },
   "tools": {
+    "aligned": "Alineado",
+    "antialias": "Suavizar",
     "block": "Bloque de texto",
     "brushSize": "Tamaño del pincel",
     "brushSizeInput": "Tamaño del pincel",
     "brushSizePixels": "Tamaño del pincel: {{size}} píxeles",
     "brushSizeShort": "{{size}} px",
+    "clone_stamp": "Tampón de clonar",
     "color_picker": "Selector de color",
+    "contiguous": "Contiguo",
     "decreaseBrushSize": "Reducir tamaño del pincel",
+    "decreaseTolerance": "Reducir tolerancia",
     "direct_select": "Selección directa",
     "draw": "Dibujar",
     "eraser": "Borrador",
     "increaseBrushSize": "Aumentar tamaño del pincel",
+    "increaseTolerance": "Aumentar tolerancia",
     "lasso": "Lazo",
+    "magic_wand": "Varita mágica",
     "marquee": "Marco rectangular",
     "pan": "Desplazar",
     "remove": "Eliminar",
     "select": "Seleccionar",
     "text": "Texto",
+    "tolerance": "Tolerancia",
+    "toleranceValue": "Tolerancia: {{tolerance}}",
     "bucket": "Bote de pintura",
     "ellipse": "Elipse",
     "ramp": "Rampa de color",

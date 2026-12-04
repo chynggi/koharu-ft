@@ -16,7 +16,7 @@ import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
 import { send, usePage, usePaste, useProject } from '@/lib/queries'
 import { copiedLayers, deleteSelection, duplicateLayers } from '@/lib/scene'
-import { shortcuts, toolKeys, useKeyboard } from '@/lib/shortcuts'
+import { toolKeys, useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import { commands, type LayerId, type PageId, type Rgba } from '@koharu/ipc/protocol'
 
@@ -29,11 +29,18 @@ const besideMenus = {
     target instanceof Element &&
     (target.closest('[role="menu"]') !== null || target.getAttribute('aria-expanded') === 'true'),
 } as const
-/** A command's shortcut matches the letter its key types, and keeps the key from the webview. */
-const command = { ...besideMenus, preventDefault: true, useKey: true } as const
-/** One on a digit or punctuation key matches the key, by its `KeyboardEvent.code`. */
-const key = { ...besideMenus, preventDefault: true } as const
+/** A command's shortcut keeps the key from the webview. */
+const command = { ...besideMenus, preventDefault: true } as const
 const tools = Object.keys(toolKeys) as CanvasTool[]
+
+/** Photoshop's canvas colors besides the theme's and a custom one; the medium gray is the 50% gray
+ * of its full screen mode with menus. */
+const grays = {
+  black: '#000000',
+  darkGray: '#404040',
+  mediumGray: '#808080',
+  lightGray: '#c0c0c0',
+} as const
 
 /** Each arrow key's step in page pixels, y growing downward. */
 const nudges: Record<string, [number, number] | undefined> = {
@@ -41,6 +48,26 @@ const nudges: Record<string, [number, number] | undefined> = {
   arrowright: [1, 0],
   arrowup: [0, -1],
   arrowdown: [0, 1],
+}
+
+/** Photoshop's zoom presets, which Zoom In and Zoom Out step through: below 100%, a screen pixel
+ * to 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, or 1.5 page pixels, and above it, whole multiples to 800%,
+ * then 1200% and 1600%. The canvas keeps each within its own range. */
+const zoomPresets = [48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1.5]
+  .map((pixels) => 1 / pixels)
+  .concat([1, 2, 3, 4, 5, 6, 7, 8, 12, 16])
+
+/** Photoshop's Zoom In, `1`, and Zoom Out, `-1`: about the view's centre, to the next preset past
+ * the zoom, which a fit, the slider, or the wheel may have left between two. */
+export function zoomStep(direction: 1 | -1) {
+  const zoom = useKoharuStore.getState().camera?.zoom
+  if (zoom === undefined) return
+  // A preset the zoom is at, but for rounding through the device's scale, is passed.
+  const next =
+    direction > 0
+      ? zoomPresets.find((preset) => preset > zoom * (1 + 1e-9))
+      : zoomPresets.findLast((preset) => preset < zoom * (1 - 1e-9))
+  if (next !== undefined) send(commands.setZoom, next)
 }
 
 /** Tells the native canvas where `surface` lies in the window, for as long as it's mounted. */
@@ -102,6 +129,16 @@ export function CanvasWorkspace() {
     send(commands.setOriginal, original)
     return () => send(commands.setOriginal, false)
   }, [original])
+  const rulers = useKoharuStore((state) => state.rulers)
+  useEffect(() => {
+    send(commands.setRulers, rulers)
+    return () => send(commands.setRulers, false)
+  }, [rulers])
+  const grid = useKoharuStore((state) => state.grid)
+  useEffect(() => {
+    send(commands.setGrid, grid)
+    return () => send(commands.setGrid, { ...grid, shown: false })
+  }, [grid])
 
   useEffect(
     () =>
@@ -112,12 +149,32 @@ export function CanvasWorkspace() {
       }),
     [brush],
   )
+  const wand = useKoharuStore((state) => state.wand)
+  useEffect(() => send(commands.setWand, wand), [wand])
+  const stamp = useKoharuStore((state) => state.stamp)
+  useEffect(() => send(commands.setStamp, stamp), [stamp])
 
+  // Around the page, the theme's surface or the color Settings → Canvas picks, so a dark or a light
+  // page's edges show in either theme.
+  const canvasColor = useKoharuStore((state) => state.canvasColor)
+  const customCanvasColor = useKoharuStore((state) => state.customCanvasColor)
   useEffect(() => {
+    const workspace = () => {
+      switch (canvasColor) {
+        case 'default':
+          return themeColor('--workspace-background')
+        case 'custom':
+          return toRgba(customCanvasColor)
+        default:
+          return toRgba(grays[canvasColor])
+      }
+    }
     const sendColors = () =>
       send(commands.setColors, {
-        workspace: themeColor('--workspace-background'),
+        workspace: workspace(),
         selection: themeColor('--canvas-selection'),
+        ruler: themeColor('--surface-toolbar'),
+        ruler_ink: themeColor('--muted-foreground'),
       })
     sendColors()
     const theme = new MutationObserver(sendColors)
@@ -126,7 +183,7 @@ export function CanvasWorkspace() {
       attributeFilter: ['class', 'data-palette'],
     })
     return () => theme.disconnect()
-  }, [])
+  }, [canvasColor, customCanvasColor])
 
   // A selection the interface made reaches the canvas; one the canvas published doesn't go back.
   useEffect(
@@ -142,7 +199,7 @@ export function CanvasWorkspace() {
 
   // Photoshop's shortcuts, which leave a focused field's or control's keys to it.
   const selectedLayers = useKoharuStore((state) => state.selectedLayers)
-  const { selectLayers, setOriginal, setTool } = useKoharuStore.getState()
+  const { selectLayers, setOriginal, setRulers, setGrid, setTool } = useKoharuStore.getState()
   const duplication = useMutation({
     mutationFn: ({ layers, onto }: { layers: LayerId[]; onto: PageId | null }) =>
       duplicateLayers(layers, onto),
@@ -150,57 +207,57 @@ export function CanvasWorkspace() {
   })
   const keyboard = useKeyboard()
   const paste = usePaste()
-  useHotkeys(shortcuts.undo, () => send(commands.undo), command)
-  useHotkeys(shortcuts.redo, () => send(commands.redo), command)
-  useHotkeys(shortcuts.paste, () => paste.run(), command)
-  useHotkeys(
-    shortcuts.selectAll,
+  useShortcut('undo', () => send(commands.undo), command)
+  useShortcut('redo', () => send(commands.redo), command)
+  useShortcut('paste', () => paste.run(), command)
+  useShortcut(
+    'selectAll',
     () => page && selectLayers(page.layers.map((layer) => layer.id)),
     command,
   )
-  useHotkeys(
-    shortcuts.copy,
-    (event) => {
-      if (!page) return
-      const layers = copiedLayers(selectedLayers, page.layers)
-      if (!layers.length) return
-      event.preventDefault()
-      clipboard.current = { page: page.id, layers }
+  const copiable = page ? copiedLayers(selectedLayers, page.layers) : []
+  // A copy, a paste, or a duplicate keeps its key from the webview only when it acts.
+  useShortcut(
+    'copy',
+    () => {
+      if (page && copiable.length) clipboard.current = { page: page.id, layers: copiable }
     },
-    { useKey: true },
+    { preventDefault: () => copiable.length > 0 },
   )
-  useHotkeys(
-    shortcuts.pasteLayers,
-    (event) => {
+  useShortcut(
+    'pasteLayers',
+    () => {
       const copied = clipboard.current
       if (!page || !copied) return
-      event.preventDefault()
       // A paste lands above each source on the same page, or at the top of a different one.
       duplication.mutate({ layers: copied.layers, onto: copied.page === page.id ? null : page.id })
     },
-    { useKey: true },
+    { preventDefault: () => Boolean(page) && clipboard.current !== null },
   )
-  useHotkeys(
-    shortcuts.duplicate,
-    (event) => {
-      if (!page) return
-      const layers = copiedLayers(selectedLayers, page.layers)
-      if (!layers.length) return
-      event.preventDefault()
-      duplication.mutate({ layers, onto: null })
-    },
-    { useKey: true },
-  )
-  useHotkeys(shortcuts.deselect, () => send(commands.deselect), command)
-  useHotkeys(shortcuts.fit, () => send(commands.fit), key)
-  useHotkeys(keyboard.place(shortcuts.original), () => setOriginal(!original), key)
-  useHotkeys(
-    [shortcuts.delete, 'backspace'],
+  useShortcut(
+    'duplicate',
     () => {
-      if (selectedLayers.length) send(deleteSelection, selectedLayers, page?.layers ?? [])
+      if (copiable.length) duplication.mutate({ layers: copiable, onto: null })
     },
-    { ...besideMenus, preventDefault: () => selectedLayers.length > 0 },
+    { preventDefault: () => copiable.length > 0 },
   )
+  useShortcut('deselect', () => send(commands.deselect), command)
+  useShortcut('fit', () => send(commands.fit), command)
+  useShortcut('actualSize', () => send(commands.setZoom, 1), command)
+  useShortcut('zoomIn', () => zoomStep(1), command)
+  useShortcut('zoomOut', () => zoomStep(-1), command)
+  useShortcut('original', () => setOriginal(!original), command)
+  useShortcut('rulers', () => setRulers(!rulers), command)
+  useShortcut('grid', () => setGrid({ shown: !grid.shown }), command)
+  // Photoshop snaps to the grid only while it shows.
+  useShortcut('snap', () => setGrid({ snap: !grid.snap }), { ...command, enabled: grid.shown })
+  // Backspace deletes too, the key macOS's keyboards call delete.
+  const deleteLayers = () => {
+    if (selectedLayers.length) send(deleteSelection, selectedLayers, page?.layers ?? [])
+  }
+  const deleting = { ...besideMenus, preventDefault: () => selectedLayers.length > 0 }
+  useShortcut('delete', deleteLayers, deleting)
+  useHotkeys('backspace', deleteLayers, deleting)
   // Photoshop's Move tool nudges the selection a pixel, and ten with Shift; the canvas moves what
   // a drag would. A focused control that took the key, such as a slider, keeps it.
   useHotkeys(
@@ -224,15 +281,15 @@ export function CanvasWorkspace() {
     },
     besideMenus,
   )
-  useHotkeys(
-    [...new Set(Object.values(toolKeys))],
-    (_, { keys }) => {
-      const keyed = tools.filter((candidate) => toolKeys[candidate] === keys?.[0])
+  // A key several tools share, as the shapes' U, moves to the next of them.
+  useShortcut(
+    tools,
+    (tool) => {
+      const keyed = tools.filter((other) => keyboard.hotkey(other) === keyboard.hotkey(tool))
       const current = useKoharuStore.getState().tool
-      const next = keyed[(keyed.indexOf(current) + 1) % keyed.length]
-      if (next) setTool(next)
+      setTool(keyed[(keyed.indexOf(current) + 1) % keyed.length] ?? tool)
     },
-    { ...besideMenus, useKey: true },
+    besideMenus,
   )
   // Alt alone would hand the keys to the window's menu, wherever the focus is.
   useHotkeys('alt', () => undefined, {

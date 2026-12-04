@@ -5482,6 +5482,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "keepawake"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d950f8c457c023d71a2b7fa0a3550e8eb5127811895b666086ff10304911d9a"
+dependencies = [
+ "cfg-if",
+ "derive_builder",
+ "objc2-core-foundation",
+ "objc2-io-kit",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
+ "zbus",
+]
+
+[[package]]
 name = "kem"
 version = "0.3.0-pre.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5541,7 +5556,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "koharu"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "clap",
  "indoc",
@@ -5565,7 +5580,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-agent"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5599,7 +5614,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-bindgen"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "bindgen",
  "fs-err",
@@ -5611,7 +5626,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-canvas"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5642,7 +5657,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-config"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "age",
  "atomicwrites",
@@ -5663,7 +5678,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-desktop"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "alphanumeric-sort",
  "anyhow",
@@ -5693,6 +5708,7 @@ dependencies = [
  "koharu-sentry",
  "krilla",
  "kurbo",
+ "moxcms",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "parking_lot 0.13.0",
@@ -5735,7 +5751,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "image",
  "koharu-diffusion-sys",
@@ -5746,7 +5762,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion-sys"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5778,7 +5794,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-leptonica"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "image",
  "thiserror 2.0.21",
@@ -5786,7 +5802,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "encoding_rs",
  "enumflags2",
@@ -5802,7 +5818,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama-sys"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5810,7 +5826,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llm"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -5848,7 +5864,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-ml"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -5878,7 +5894,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-pipeline"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -5906,6 +5922,7 @@ dependencies = [
  "rayon",
  "reqwest",
  "rig-core",
+ "rig-memory",
  "schemars 1.2.3",
  "serde",
  "serde_json",
@@ -5922,7 +5939,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-psd"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "fs-err",
@@ -5940,7 +5957,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-renderer"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "fontique",
@@ -5983,7 +6000,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-runtime"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -5994,6 +6011,7 @@ dependencies = [
  "futures",
  "globset",
  "hf-hub",
+ "keepawake",
  "koharu-diffusion-sys",
  "koharu-llama-sys",
  "koharu-torch-sys",
@@ -6013,7 +6031,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-scene"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "blake3",
  "color",
@@ -6049,7 +6067,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-sentry"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "sentry",
  "serde",
@@ -6060,7 +6078,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-server"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -6079,7 +6097,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "fs-err",
  "half",
@@ -6093,7 +6111,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch-sys"
-version = "0.107.1-ft.1"
+version = "0.111.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -7373,6 +7391,7 @@ dependencies = [
  "bitflags 2.13.2",
  "block2 0.6.2",
  "dispatch2",
+ "libc",
  "objc2 0.6.5",
 ]
 
@@ -7495,7 +7514,11 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33fafba39597d6dc1fb709123dfa8289d39406734be322956a69f0931c73bb15"
 dependencies = [
+ "bitflags 2.13.2",
+ "block2 0.6.2",
+ "dispatch2",
  "libc",
+ "objc2 0.6.5",
  "objc2-core-foundation",
 ]
 
@@ -10920,7 +10943,7 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 [[package]]
 name = "tauri"
 version = "3.0.0-alpha.6"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "anyhow",
  "bytes",
@@ -10967,7 +10990,7 @@ dependencies = [
 [[package]]
 name = "tauri-build"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "anyhow",
  "cargo_toml",
@@ -10986,7 +11009,7 @@ dependencies = [
 [[package]]
 name = "tauri-codegen"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "base64 0.23.1",
  "brotli 9.1.1",
@@ -11009,7 +11032,7 @@ dependencies = [
 [[package]]
 name = "tauri-macros"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -11022,7 +11045,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "anyhow",
  "glob",
@@ -11149,7 +11172,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime"
 version = "3.0.0-alpha.5"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "cookie",
  "dpi",
@@ -11169,7 +11192,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime-cef"
 version = "3.0.0-alpha.7"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "base64 0.22.1",
  "cef",
@@ -11205,7 +11228,7 @@ dependencies = [
 [[package]]
 name = "tauri-utils"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=90717370f500f99e0c89c8a5798abac6738fc2a7#90717370f500f99e0c89c8a5798abac6738fc2a7"
+source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
 dependencies = [
  "anyhow",
  "brotli 9.1.1",

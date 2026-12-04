@@ -1,18 +1,18 @@
-//! The brush tools, draw, eraser, and remove: a stroke's outline, which the
-//! preview and the coverage both fill, and paint and erasure on a raster's
-//! straight-alpha pixels.
+//! The brush tools, draw, eraser, remove, and clone stamp: a stroke's
+//! outline, which the preview and the coverage both fill, and paint, copies,
+//! and erasure on a raster's straight-alpha pixels.
+
+use std::f64::consts::TAU;
 
 use image::{RgbaImage, imageops};
-use koharu_scene::{Content, Edit, LayerId, Op, PixelFormat, Raster, Ref, Rgba};
-use kurbo::{
-    Affine, BezPath, Cap, Circle, Join, Point, Shape as _, Size, Stroke as Style, StrokeOpts,
-    stroke,
-};
+use koharu_renderer::Frame;
+use koharu_scene::{Content, Edit, Layer, LayerId, Op, PixelFormat, Raster, Ref, Rgba};
+use kurbo::{Affine, Arc, BezPath, Circle, Point, Shape as _, Size, Vec2};
 use vello_cpu::{Pixmap, RenderContext, Resources, color::palette::css::WHITE};
 
 use super::added;
 use crate::{
-    Effect, Notice, RampAlong, Tool,
+    Effect, Notice, RampAlong, Stamp, Tool,
     draw::overlay::Overlay,
     gesture::{Context, Gesture, GestureLook, Press},
     view::Sample,
@@ -22,10 +22,44 @@ use crate::{
 /// pixels.
 const TOLERANCE: f64 = 0.1;
 
+/// Where the clone stamp copies from: the page point an Alt-click set, and,
+/// with Aligned on, the offset the first stroke after it took, which later
+/// strokes keep, as Photoshop's does.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Source {
+    at: Point,
+    kept: Option<Vec2>,
+}
+
+impl Source {
+    pub fn new(at: Point) -> Self {
+        Self { at, kept: None }
+    }
+
+    /// The offset from a point a stroke starting at `at` paints to the point
+    /// it copies: the kept one with Aligned on, else from `at` to the
+    /// source, in whole pixels, so a copy is never resampled.
+    fn offset(&self, at: Point, stamp: Stamp) -> Vec2 {
+        (self.kept.filter(|_| stamp.aligned)).unwrap_or_else(|| (self.at - at).round())
+    }
+
+    /// Keeps the offset of `stroke`, the first since the source was set, for
+    /// every later stroke while Aligned is on.
+    pub fn started(&mut self, stroke: &Stroke, stamp: Stamp) {
+        if let Some(cloning) = &stroke.cloning
+            && stamp.aligned
+        {
+            self.kept.get_or_insert(cloning.offset);
+        }
+    }
+}
+
 /// A brush tool's press starts a stroke: the draw tool's and the remove
-/// tool's onto the one selected raster or a new one, the eraser's onto the one
-/// selected.
-pub(crate) fn press(cx: &Context, sample: Sample) -> Press {
+/// tool's onto the one selected raster or a new one, the eraser's and the
+/// clone stamp's onto the one selected. The clone stamp paints only the
+/// selected layer, as Photoshop's does, a selected block meaning its
+/// clean-up, the one picture a block holds.
+pub(crate) fn press(cx: &Context, tool: Tool, sample: Sample) -> Press {
     if sample.modifiers.ctrl() && sample.modifiers.alt() {
         return Press::starts(Gesture::ResizeBrush(Resize {
             origin: sample.screen,
@@ -33,21 +67,52 @@ pub(crate) fn press(cx: &Context, sample: Sample) -> Press {
             diameter: cx.brush.diameter,
         }));
     }
-    let target = cx.selection.single().filter(|&layer| {
-        // A mask takes no colours, which the remove tool's result is.
+    let selected = cx
+        .selection
+        .single()
+        .map(|layer| match cx.snapshot.layer(layer) {
+            Some(Layer {
+                content: Content::Block(block),
+                ..
+            }) if tool == Tool::CloneStamp => block.cleanup.id,
+            _ => layer,
+        });
+    // A mask takes no colours, which the remove tool's result and the clone
+    // stamp's copy are.
+    let colored = matches!(tool, Tool::Remove | Tool::CloneStamp);
+    let target = selected.filter(|&layer| {
         cx.snapshot
             .writable(layer)
-            .is_some_and(|(_, format)| cx.tool != Tool::Remove || format == PixelFormat::Rgba8)
+            .is_some_and(|(_, format)| !colored || format == PixelFormat::Rgba8)
     });
-    if cx.tool == Tool::Eraser && target.is_none() {
-        return Press::answers(vec![Effect::Notice(Notice::EraserNeedsRaster)]);
+    let notice = |notice| Press::answers(vec![Effect::Notice(notice)]);
+    if tool == Tool::Eraser && target.is_none() {
+        return notice(Notice::EraserNeedsRaster);
     }
-    let points = vec![sample.page];
+    let cloning = match tool {
+        Tool::CloneStamp => {
+            let Some(source) = cx.source else {
+                return notice(Notice::CloneNeedsSource);
+            };
+            let Some(target) = target else {
+                return notice(Notice::CloneNeedsLayer);
+            };
+            let frame = cx.snapshot.frame();
+            Some(Cloning {
+                page: frame.unlettered(),
+                offset: source.offset(sample.page, cx.stamp),
+                over: frame.above(target),
+            })
+        }
+        _ => None,
+    };
+    let points = vec![sample];
     Press::starts(Gesture::Stroke(Stroke {
-        tool: cx.tool,
+        tool,
         outline: outline(&points, cx.brush.diameter),
         points,
         target,
+        cloning,
     }))
 }
 
@@ -85,22 +150,39 @@ impl Resize {
     }
 }
 
-/// A brush stroke through page points, onto `target` or, for the draw tool
-/// and the remove tool with none, a new raster.
+/// A brush stroke through the pointer's samples, onto `target` or, for the
+/// draw tool and the remove tool with none, a new raster.
 pub(crate) struct Stroke {
     tool: Tool,
-    points: Vec<Point>,
+    /// One a page point: a sample where the last one was adds none.
+    points: Vec<Sample>,
     target: Option<LayerId>,
     /// The points' outline, expanded again only when a point arrives.
     outline: BezPath,
+    cloning: Option<Cloning>,
+}
+
+/// What a clone stamp stroke copies, and what its preview shows over it.
+struct Cloning {
+    /// The page as drawn without its lettering.
+    page: Frame,
+    /// From a point the stroke paints to the point it copies.
+    offset: Vec2,
+    /// What draws over the stroke's target, which the preview draws over the
+    /// copy, as it will be once the copy lands under it.
+    over: Frame,
 }
 
 impl Stroke {
     pub fn moved(&mut self, cx: &Context, samples: &[Sample]) -> Vec<Effect> {
         let before = self.points.len();
-        for sample in samples {
-            if self.points.last() != Some(&sample.page) {
-                self.points.push(sample.page);
+        for &sample in samples {
+            if self
+                .points
+                .last()
+                .is_none_or(|last| last.page != sample.page)
+            {
+                self.points.push(sample);
             }
         }
         if self.points.len() != before {
@@ -110,7 +192,7 @@ impl Stroke {
     }
 
     /// The remove tool's inpaint request, with the raster it adds when it has
-    /// none, or the draw tool's or the eraser's edit.
+    /// none, or the draw tool's, the eraser's, or the clone stamp's edit.
     pub fn finish(self, cx: &Context) -> anyhow::Result<Vec<Effect>> {
         let page = cx.snapshot.page().id;
         let Some((rect, coverage)) = coverage(&self.outline, cx.snapshot.size()) else {
@@ -141,7 +223,15 @@ impl Stroke {
         self.stroked(cx, rect, &coverage)
     }
 
-    pub fn preview(&self, cx: &Context, overlay: &mut Overlay) {
+    pub fn preview(&self, cx: &Context, overlay: &mut Overlay) -> anyhow::Result<()> {
+        if let Some(cloning) = &self.cloning {
+            overlay.through(&self.outline, &cloning.page, -cloning.offset)?;
+            overlay.through(&self.outline, &cloning.over, Vec2::ZERO)?;
+            if let Some(last) = self.points.last() {
+                overlay.crosshair(last.page + cloning.offset);
+            }
+            return Ok(());
+        }
         // A mask takes coverage, not colour.
         let colored = self
             .target
@@ -157,7 +247,7 @@ impl Stroke {
                         (from, to),
                         (brush.color, brush.color_at(1.0)),
                     );
-                    return;
+                    return Ok(());
                 }
                 cx.brush.color
             }
@@ -167,13 +257,14 @@ impl Stroke {
             }
         };
         overlay.fill(&self.outline, tint);
+        Ok(())
     }
 
     /// Where the brush's ramp starts and ends on the page, `None` without one.
     fn ramp_ends(&self, cx: &Context) -> Option<(Point, Point)> {
         let size = cx.snapshot.size();
         Some(match cx.brush.ramp?.along {
-            RampAlong::Stroke => (*self.points.first()?, *self.points.last()?),
+            RampAlong::Stroke => (self.points.first()?.page, self.points.last()?.page),
             RampAlong::Horizontal => (Point::ZERO, Point::new(size.width, 0.0)),
             RampAlong::Vertical => (Point::ZERO, Point::new(0.0, size.height)),
         })
@@ -186,15 +277,15 @@ impl Stroke {
     fn paint(&self, cx: &Context, rect: koharu_scene::Rect, coverage: &[u8]) -> RgbaImage {
         let brush = cx.brush;
         let size = cx.snapshot.size();
-        let lengths: Vec<f64> = self
-            .points
+        let points: Vec<Point> = self.points.iter().map(|sample| sample.page).collect();
+        let lengths: Vec<f64> = points
             .windows(2)
             .map(|pair| pair[0].distance(pair[1]))
             .collect();
         let total: f64 = lengths.iter().sum();
         let along_stroke = |at: Point| {
             let (mut best, mut walked, mut position) = (f64::INFINITY, 0.0, 0.0);
-            for (pair, length) in self.points.windows(2).zip(&lengths) {
+            for (pair, length) in points.windows(2).zip(&lengths) {
                 let t = match *length > 0.0 {
                     true => {
                         ((at - pair[0]).dot(pair[1] - pair[0]) / (length * length)).clamp(0.0, 1.0)
@@ -240,16 +331,16 @@ impl Stroke {
     pub fn look(&self) -> GestureLook {
         GestureLook::Stroke {
             points: self.points.len(),
-            last: self.points.last().copied().unwrap_or_default(),
+            last: self.points.last().map(|last| last.page).unwrap_or_default(),
         }
     }
 
-    /// A paint or erase stroke's coverage over the page pixels `rect` as one
-    /// write to its raster, clean-up, or mask, read and composited in its own
-    /// coordinates; painting with no target adds a raster at the top of the
-    /// page, selected. A mask takes coverage on an alpha scale, as Clip Studio
-    /// Paint's does: a stroke of any colour uncovers the clean-up, and the
-    /// eraser hides it.
+    /// A paint, copy, or erase stroke's coverage over the page pixels `rect`
+    /// as one write to its raster, clean-up, or mask, read and composited in
+    /// its own coordinates; painting with no target adds a raster at the top
+    /// of the page, selected. A mask takes coverage on an alpha scale, as
+    /// Clip Studio Paint's does: a stroke of any colour uncovers the
+    /// clean-up, and the eraser hides it.
     fn stroked(
         &self,
         cx: &Context,
@@ -258,6 +349,7 @@ impl Stroke {
     ) -> anyhow::Result<Vec<Effect>> {
         let label = match self.tool {
             Tool::Draw => "paint",
+            Tool::CloneStamp => "clone_stamp",
             _ => "erase",
         };
         let target = self
@@ -273,13 +365,13 @@ impl Stroke {
                 let mut pixels = cx.session.lock().pixels(layer, own)?;
                 match (self.tool, format) {
                     (Tool::Draw, PixelFormat::Rgba8) => {
-                        let mut under = RgbaImage::from_raw(own.width, own.height, pixels)
-                            .ok_or_else(|| anyhow::anyhow!("a raster's pixels are RGBA"))?;
-                        imageops::overlay(&mut under, &self.paint(cx, rect, coverage), 0, 0);
-                        pixels = under.into_raw();
+                        pixels = over(pixels, own, &self.paint(cx, rect, coverage))?;
                     }
                     (Tool::Draw, PixelFormat::Gray8) => {
                         uncovered(&mut pixels, coverage, cx.brush.color.0[3]);
+                    }
+                    (Tool::CloneStamp, _) => {
+                        pixels = over(pixels, own, &self.copied(rect, coverage)?)?
                     }
                     (_, PixelFormat::Rgba8) => erased(&mut pixels, coverage, 4),
                     (_, PixelFormat::Gray8) => erased(&mut pixels, coverage, 1),
@@ -312,26 +404,70 @@ impl Stroke {
             .chain(created.map(|id| Effect::Selection(vec![id])))
             .collect())
     }
+
+    /// The clone stamp's copy for the page pixels `rect`: what lies its
+    /// offset away, as opaque as `coverage` says of it, and nothing from off
+    /// the page.
+    fn copied(&self, rect: koharu_scene::Rect, coverage: &[u8]) -> anyhow::Result<RgbaImage> {
+        let cloning = (self.cloning.as_ref())
+            .ok_or_else(|| anyhow::anyhow!("a clone stamp stroke copies a page"))?;
+        let corner = Point::new(f64::from(rect.x), f64::from(rect.y)) + cloning.offset;
+        let size = (f64::from(rect.width), f64::from(rect.height));
+        let from = kurbo::Rect::from_origin_size(corner, size);
+        let mut copy = cloning.page.rasterize_rect(from)?;
+        for (pixel, &covered) in copy.pixels_mut().zip(coverage) {
+            let alpha = u16::from(pixel.0[3]) * u16::from(covered);
+            pixel.0[3] = ((alpha + 127) / 255) as u8;
+        }
+        Ok(copy)
+    }
 }
 
-/// A round stroke through `points`, `diameter` wide, as the outline it
-/// fills; a single point is a dot.
-fn outline(points: &[Point], diameter: f64) -> BezPath {
+/// A round stroke through `points`, each as wide as its pressure's share of
+/// `diameter`, as the outline it fills; a single point is a dot. Each step is
+/// the hull of the discs at its ends, which at one width is a stroke with
+/// round caps and joins, and every piece winds as kurbo's circles do, so a
+/// nonzero fill joins them where they overlap.
+fn outline(points: &[Sample], diameter: f64) -> BezPath {
+    let disc = |sample: &Sample| Circle::new(sample.page, diameter * 0.5 * sample.pressure);
+    let mut path = BezPath::new();
     match points {
-        [] => BezPath::new(),
-        [point] => Circle::new(*point, diameter * 0.5).to_path(TOLERANCE),
-        [first, rest @ ..] => {
-            let mut line = BezPath::new();
-            line.move_to(*first);
-            for point in rest {
-                line.line_to(*point);
+        [point] => path.extend(disc(point).path_elements(TOLERANCE)),
+        _ => {
+            for step in points.windows(2) {
+                hull(&mut path, disc(&step[0]), disc(&step[1]));
             }
-            let style = Style::new(diameter)
-                .with_caps(Cap::Round)
-                .with_join(Join::Round);
-            stroke(line.iter(), &style, &StrokeOpts::default(), TOLERANCE)
         }
     }
+    path
+}
+
+/// The convex hull of two discs: their outer tangents, joined by the arc of
+/// each disc away from the other; the larger disc alone when it holds the
+/// other.
+fn hull(path: &mut BezPath, from: Circle, to: Circle) {
+    let step = to.center - from.center;
+    let length = step.hypot();
+    if length <= (to.radius - from.radius).abs() {
+        let larger = if from.radius >= to.radius { from } else { to };
+        return path.extend(larger.path_elements(TOLERANCE));
+    }
+    // The tangents touch each disc this far either side of the step's
+    // heading.
+    let heading = step.atan2();
+    let spread = ((from.radius - to.radius) / length).acos();
+    let right = Vec2::from_angle(heading - spread);
+    let left = Vec2::from_angle(heading + spread);
+    let arc = |disc: Circle, start: f64, sweep: f64| {
+        let radii = (disc.radius, disc.radius);
+        Arc::new(disc.center, radii, start, sweep, 0.0).append_iter(TOLERANCE)
+    };
+    path.move_to(from.center + right * from.radius);
+    path.line_to(to.center + right * to.radius);
+    path.extend(arc(to, heading - spread, 2.0 * spread));
+    path.line_to(from.center + left * from.radius);
+    path.extend(arc(from, heading + spread, TAU - 2.0 * spread));
+    path.close_path();
 }
 
 /// `outline`'s antialiased 8-bit coverage over the page pixels it touches.
@@ -353,6 +489,15 @@ pub(crate) fn coverage(outline: &BezPath, page: Size) -> Option<(koharu_scene::R
     let mut pixmap = Pixmap::new(width, height);
     context.render(&mut pixmap, &mut Resources::new());
     Some((rect, pixmap.data().iter().map(|pixel| pixel.a).collect()))
+}
+
+/// A raster's RGBA `pixels` over `own`, in its own coordinates, with `top`
+/// composited over them.
+fn over(pixels: Vec<u8>, own: koharu_scene::Rect, top: &RgbaImage) -> anyhow::Result<Vec<u8>> {
+    let mut under = RgbaImage::from_raw(own.width, own.height, pixels)
+        .ok_or_else(|| anyhow::anyhow!("a raster's pixels are RGBA"))?;
+    imageops::overlay(&mut under, top, 0, 0);
+    Ok(under.into_raw())
 }
 
 /// `pixels`, `bytes` to a pixel, with their last channel, a raster's alpha

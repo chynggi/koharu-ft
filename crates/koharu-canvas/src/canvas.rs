@@ -18,7 +18,7 @@ use koharu_scene::{CharStyle, Content, Layer, LayerId, PageId, Projection, Rgba,
 use kurbo::{Affine, Point, Rect, Shape as _, Size, TranslateScale, Vec2};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent, NamedKey};
+use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers, NamedKey};
 use ui_events::pointer::{
     PointerButton, PointerButtonEvent, PointerEvent, PointerGesture, PointerGestureEvent,
     PointerInfo, PointerScrollEvent, PointerType, PointerUpdate,
@@ -26,14 +26,19 @@ use ui_events::pointer::{
 use vello_gpu::peniko::Color;
 
 use crate::{
-    Brush, Camera, Colors, Effect, Story, Tool,
-    area::Area,
+    Brush, Camera, Colors, Effect, Grid, Stamp, Story, Tool, Wand,
+    area::{Area, Mode},
     control::{Control, REACH},
     draw::{Target, color, overlay::Overlay},
     gesture::{Context, Gesture, GestureLook, Press},
     selection::Selection,
     snapshot::{Part, Snapshot},
-    tools::{self, pan::Pan, text::Draft},
+    tools::{
+        self,
+        brush::{Source, coverage},
+        pan::Pan,
+        text::Draft,
+    },
     typing::{Keyed, RubyEdit, Typed, Typing},
     view::{Sample, View},
 };
@@ -71,15 +76,22 @@ pub struct Canvas {
     facing: Option<Facing>,
     tool: Tool,
     brush: Brush,
+    wand: Wand,
+    stamp: Stamp,
+    grid: Grid,
     story: Story,
     original: bool,
     /// Story's numbers laid out, by number and whether it's a sound
     /// effect's, until the colours change.
     numbers: RefCell<HashMap<(usize, bool), Label>>,
+    /// The rulers' numbers laid out, by value, until the colours change.
+    marks: RefCell<HashMap<i64, Label>>,
     selection: Selection,
-    /// What the marquee and the lasso marked of the page's pixels, as
-    /// Photoshop's selection; another page drops it.
+    /// What the marquee, the lasso, and the magic wand marked of the page's
+    /// pixels, as Photoshop's selection; another page drops it.
     area: Option<Area>,
+    /// Where the clone stamp copies from on the page; another page drops it.
+    source: Option<Source>,
     /// Bumped whenever the area changes.
     marked: u64,
     gesture: Option<Active>,
@@ -110,9 +122,12 @@ struct Look {
     /// The layers a gesture lifts out of the page to draw itself.
     lifted: Vec<LayerId>,
     scale: f64,
+    /// The rulers' breadth, while they show.
+    ruler: Option<f64>,
     colors: Colors,
     tool: Tool,
     brush: Brush,
+    grid: Grid,
     story: Story,
     original: bool,
     selection: Vec<LayerId>,
@@ -120,8 +135,9 @@ struct Look {
     anchors: Vec<usize>,
     /// A count every change of the area bumps.
     area: u64,
-    /// Where the brush's ring is, in the viewport.
-    ring: Option<Point>,
+    /// Where the pointer is in the viewport, while the brush's ring or the
+    /// rulers' markers follow it.
+    pointer: Option<Point>,
     gesture: GestureLook,
     /// The typing session's changes, and whether its caret shows.
     typing: Option<(u64, bool)>,
@@ -144,11 +160,16 @@ impl Canvas {
             facing: None,
             tool: Tool::default(),
             brush: Brush::default(),
+            wand: Wand::default(),
+            stamp: Stamp::default(),
+            grid: Grid::default(),
             story: Story::default(),
             original: false,
             numbers: RefCell::new(HashMap::new()),
+            marks: RefCell::new(HashMap::new()),
             selection: Selection::default(),
             area: None,
+            source: None,
             marked: 0,
             gesture: None,
             typing: None,
@@ -202,6 +223,7 @@ impl Canvas {
         }
         if other {
             self.deselect();
+            self.source = None;
         }
         self.snapshot = Some(snapshot);
         self.generation += 1;
@@ -224,6 +246,18 @@ impl Canvas {
     pub fn set_colors(&mut self, colors: Colors) {
         self.colors = colors;
         self.numbers.get_mut().clear();
+        self.marks.get_mut().clear();
+    }
+
+    /// Shows or hides the rulers along the viewport's top and left, which
+    /// take no press; a fitted page fits what they leave.
+    pub fn set_rulers(&mut self, rulers: bool) {
+        self.view.set_rulers(rulers);
+    }
+
+    /// The grid over the page, and whether a drag snaps to it.
+    pub fn set_grid(&mut self, grid: Grid) {
+        self.grid = grid;
     }
 
     /// What the Story panel shows, which the canvas numbers the texts for.
@@ -278,6 +312,14 @@ impl Canvas {
 
     pub fn set_brush(&mut self, brush: Brush) {
         self.brush = brush;
+    }
+
+    pub fn set_wand(&mut self, wand: Wand) {
+        self.wand = wand;
+    }
+
+    pub fn set_stamp(&mut self, stamp: Stamp) {
+        self.stamp = stamp;
     }
 
     /// The selection the host made, such as the Layers panel's. A gesture
@@ -338,9 +380,9 @@ impl Canvas {
             .reduce(|all, bounds| all.union(bounds))
     }
 
-    /// Where the area the marquee and the lasso marked lies on the page, in
-    /// page pixels, which the host places its fill's controls beside; `None`
-    /// while there's none.
+    /// Where the area the marquee, the lasso, and the magic wand marked lies
+    /// on the page, in page pixels, which the host places its fill's controls
+    /// beside; `None` while there's none.
     pub fn area_bounds(&self) -> Option<Rect> {
         self.area.as_ref().map(Area::bounds)
     }
@@ -438,7 +480,9 @@ impl Canvas {
     /// A key the host passes while the canvas holds the keyboard, after a
     /// press on it, as Photoshop's document window takes the keys once
     /// clicked: what it does, or `None` for a key the canvas leaves to the
-    /// host. While typing, the text takes its keys, repeats included.
+    /// host. While typing, the text takes its keys, repeats included. A
+    /// transform or a box being dragged takes Shift, Ctrl, and Command,
+    /// which change its snapping and its steps with the pointer still.
     /// Otherwise Delete and Backspace remove the direct selection tool's
     /// picked anchors, and Escape cancels a brush resize. A key whose press
     /// it took is its own until released, its repeats included.
@@ -456,6 +500,9 @@ impl Canvas {
                 }
                 Keyed::Pass => None,
             });
+        }
+        if self.follows_modifiers(event) {
+            return Ok(Some(Vec::new()));
         }
         if self.held == Some(event.code) {
             if event.state == KeyState::Up {
@@ -485,6 +532,32 @@ impl Canvas {
         Ok(effects)
     }
 
+    /// Whether the gesture running follows `event`, Shift, Ctrl, or Command
+    /// pressed or let go, with the pointer where it is, which takes the key.
+    /// The key's own flag comes from its state, as a platform may put it in
+    /// the modifiers only after the key.
+    fn follows_modifiers(&mut self, event: &KeyboardEvent) -> bool {
+        let flag = match event.key {
+            Key::Named(NamedKey::Shift) => Modifiers::SHIFT,
+            Key::Named(NamedKey::Control) => Modifiers::CONTROL,
+            Key::Named(NamedKey::Meta) => Modifiers::META,
+            _ => return false,
+        };
+        let Some(mut sample) = self.pointer else {
+            return false;
+        };
+        let Some(mut active) = self.gesture.take() else {
+            return false;
+        };
+        sample.modifiers = event.modifiers;
+        sample.modifiers.set(flag, event.state == KeyState::Down);
+        let follows = self
+            .context()
+            .is_some_and(|cx| active.gesture.modified(&cx, sample));
+        self.gesture = Some(active);
+        follows
+    }
+
     /// Removes the direct selection tool's picked anchors from the selected
     /// text's frame; `None` with another tool or no anchor picked.
     fn delete_anchors(&mut self) -> Option<Vec<Effect>> {
@@ -507,6 +580,12 @@ impl Canvas {
     pub fn cursor(&self) -> Option<CursorIcon> {
         if let Some(active) = &self.gesture {
             return active.gesture.cursor();
+        }
+        if self
+            .pointer
+            .is_some_and(|sample| self.view.on_ruler(sample.screen))
+        {
+            return Some(CursorIcon::Default);
         }
         if let (Some(typing), Some(sample)) = (&self.typing, self.pointer)
             && (typing.dragging.is_some()
@@ -539,7 +618,7 @@ impl Canvas {
                 // none.
                 let contact = matches!(pointer.pointer_type, PointerType::Touch | PointerType::Pen)
                     .then_some(PointerButton::Primary);
-                let sample = self.view.sample(&state);
+                let sample = self.view.sample(&pointer, &state);
                 self.down(id(&pointer), button.or(contact), sample)?
             }
             PointerEvent::Move(PointerUpdate {
@@ -552,12 +631,12 @@ impl Canvas {
                 let samples: Vec<Sample> = coalesced
                     .iter()
                     .chain([&current])
-                    .map(|state| self.view.sample(state))
+                    .map(|state| self.view.sample(&pointer, state))
                     .collect();
                 self.moved(id(&pointer), &samples)
             }
             PointerEvent::Up(PointerButtonEvent { pointer, state, .. }) => {
-                let sample = self.view.sample(&state);
+                let sample = self.view.sample(&pointer, &state);
                 self.up(id(&pointer), sample)?
             }
             PointerEvent::Cancel(_) => {
@@ -572,15 +651,23 @@ impl Canvas {
                 }
                 Vec::new()
             }
-            PointerEvent::Scroll(PointerScrollEvent { delta, state, .. }) => {
-                let sample = self.view.sample(&state);
+            PointerEvent::Scroll(PointerScrollEvent {
+                pointer,
+                delta,
+                state,
+            }) => {
+                let sample = self.view.sample(&pointer, &state);
                 match self.context() {
                     Some(cx) => tools::pan::wheel(&cx, sample, delta),
                     None => Vec::new(),
                 }
             }
-            PointerEvent::Gesture(PointerGestureEvent { gesture, state, .. }) => {
-                let sample = self.view.sample(&state);
+            PointerEvent::Gesture(PointerGestureEvent {
+                pointer,
+                gesture,
+                state,
+            }) => {
+                let sample = self.view.sample(&pointer, &state);
                 match (gesture, self.context()) {
                     (PointerGesture::Pinch(delta), Some(cx)) => {
                         tools::pan::pinch(&cx, sample, delta)
@@ -600,6 +687,10 @@ impl Canvas {
             selection: &self.selection,
             tool: self.tool,
             brush: self.brush,
+            wand: self.wand,
+            stamp: self.stamp,
+            source: self.source,
+            grid: self.grid,
             colors: self.colors,
             session: &self.session,
         })
@@ -620,6 +711,9 @@ impl Canvas {
             // One gesture at a time: a second pointer waits.
             Some(_) => return Ok(Vec::new()),
             None => {}
+        }
+        if self.view.on_ruler(sample.screen) {
+            return Ok(Vec::new());
         }
         let primary = button == Some(PointerButton::Primary);
         let mut effects = Vec::new();
@@ -662,7 +756,7 @@ impl Canvas {
                 tools::mark::press(&cx, sample)
             }
             (Tool::Text, Some(PointerButton::Primary)) => {
-                Press::starts(Gesture::Draft(Draft::new(sample)))
+                Press::starts(Gesture::Draft(Draft::new(&cx, sample)))
             }
             (tool @ (Tool::Rectangle | Tool::Ellipse), Some(PointerButton::Primary)) => {
                 Press::starts(Gesture::Shape(tools::shape::ShapeDraft::new(tool, sample)))
@@ -671,17 +765,40 @@ impl Canvas {
                 Press::answers(tools::bucket::fill(&cx, sample)?)
             }
             (Tool::Block, Some(PointerButton::Primary)) => {
-                Press::starts(Gesture::Block(Draft::new(sample)))
+                Press::starts(Gesture::Block(Draft::new(&cx, sample)))
             }
             (Tool::ColorPicker, Some(PointerButton::Primary)) => {
                 Press::answers(tools::picker::pick(&cx, sample)?)
             }
-            (tool, Some(PointerButton::Primary)) if tool.is_brush() => {
-                tools::brush::press(&cx, sample)
+            // The magic wand marks at its press, as Photoshop's does.
+            (Tool::MagicWand, Some(PointerButton::Primary)) => {
+                let (mode, size) = (Mode::held(sample.modifiers), cx.snapshot.size());
+                if let Some(covered) = tools::wand::covered(&cx, sample)? {
+                    self.area = Area::marked(self.area.take(), Some(covered), mode, size);
+                    self.marked += 1;
+                }
+                Press::default()
             }
+            // Alt-click sets where the clone stamp copies from, as
+            // Photoshop's does; Ctrl+Alt is the brush resize's.
+            (Tool::CloneStamp, Some(PointerButton::Primary))
+                if sample.modifiers.alt() && !sample.modifiers.ctrl() =>
+            {
+                self.source = Some(Source::new(sample.page));
+                Press::default()
+            }
+            (tool, Some(PointerButton::Primary)) if tool.is_brush() => {
+                tools::brush::press(&cx, tool, sample)
+            }
+            // A pen's eraser end, W3C's eraser button, erases whatever the
+            // tool, as the middle button pans.
+            (_, Some(PointerButton::PenEraser)) => tools::brush::press(&cx, Tool::Eraser, sample),
             _ => Press::default(),
         };
         if let Some(gesture) = press.gesture {
+            if let (Gesture::Stroke(stroke), Some(source)) = (&gesture, &mut self.source) {
+                source.started(stroke, self.stamp);
+            }
             self.gesture = Some(Active { pointer, gesture });
         }
         if let Some(anchors) = press.anchors {
@@ -715,10 +832,13 @@ impl Canvas {
             other => {
                 let idle = other.is_none();
                 self.gesture = other;
-                // Only the select tool hovers; another tool's move drops it.
+                // Only the select tool hovers, off the rulers; another
+                // tool's move drops it.
                 if idle {
                     let hover = match (self.tool, self.context()) {
-                        (Tool::Select, Some(cx)) => tools::select::hover(&cx, last.page),
+                        (Tool::Select, Some(cx)) if !self.view.on_ruler(last.screen) => {
+                            tools::select::hover(&cx, last.page)
+                        }
                         _ => None,
                     };
                     self.selection.set_hover(hover);
@@ -763,8 +883,9 @@ impl Canvas {
             return Ok(effects);
         }
         if let Gesture::Mark(mark) = &active.gesture {
-            let (shape, size) = (mark.shape(), cx.snapshot.size());
-            self.area = Area::marked(self.area.take(), &shape, mark.mode, size);
+            let size = cx.snapshot.size();
+            let covered = coverage(&mark.shape(), size);
+            self.area = Area::marked(self.area.take(), covered, mark.mode, size);
             self.marked += 1;
             return Ok(effects);
         }
@@ -832,6 +953,16 @@ impl Canvas {
         Ok(Some(&target.texture))
     }
 
+    /// Whether the brush's ring follows the pointer: with a brush tool, and
+    /// through a stroke, which a pen's eraser end makes with any tool.
+    fn ringed(&self) -> bool {
+        self.tool.is_brush()
+            || self
+                .gesture
+                .as_ref()
+                .is_some_and(|active| matches!(active.gesture, Gesture::Stroke(_)))
+    }
+
     /// Everything a draw reads.
     fn look(&self) -> Look {
         let gesture = self.gesture.as_ref().map(|active| &active.gesture);
@@ -842,18 +973,20 @@ impl Canvas {
             generation: self.generation,
             lifted: gesture.map_or_else(Vec::new, |gesture| gesture.lifted().to_vec()),
             scale: self.view.scale(),
+            ruler: self.view.ruler(),
             colors: self.colors,
             tool: self.tool,
             brush: self.brush,
+            grid: self.grid,
             story: self.story,
             original: self.original,
             selection: self.selection.ids().to_vec(),
             hover: self.selection.hover(),
             anchors: self.selection.anchors().to_vec(),
             area: self.marked,
-            ring: self
+            pointer: self
                 .pointer
-                .filter(|_| self.tool.is_brush())
+                .filter(|_| self.ringed() || self.view.ruler().is_some())
                 .map(|sample| sample.screen),
             gesture: gesture.map_or(GestureLook::None, Gesture::look),
             typing: self
@@ -905,9 +1038,9 @@ impl Canvas {
         target.gpu.read_texture(&target.texture)
     }
 
-    /// The overlay: Story's frames and numbers, the gesture's preview, then
-    /// the selection's outlines and handles, following a drag, the hover,
-    /// and the brush's ring.
+    /// The overlay: the grid, Story's frames and numbers, the gesture's
+    /// preview, then the selection's outlines and handles, following a drag,
+    /// the hover, the brush's ring, and over everything the rulers.
     fn overlay(&self, drawing: &mut Drawing) -> anyhow::Result<()> {
         if self.facing.is_some() {
             return Ok(());
@@ -916,6 +1049,9 @@ impl Canvas {
         let Some(cx) = self.context() else {
             return Ok(());
         };
+        if self.grid.shown {
+            overlay.grid(cx.snapshot.size().to_rect(), &self.grid);
+        }
         let gesture = self.gesture.as_ref().map(|active| &active.gesture);
         let dragged = gesture.map(Gesture::dragged).unwrap_or_default();
         if self.story.shown {
@@ -1022,11 +1158,15 @@ impl Canvas {
                 overlay.caret(typing.caret(), to_screen);
             }
         }
-        if self.tool.is_brush()
+        if self.ringed()
             && !matches!(gesture, Some(Gesture::ResizeBrush(_)))
             && let Some(sample) = self.pointer
         {
             overlay.ring(sample.screen, self.brush.diameter);
+        }
+        if let Some(breadth) = self.view.ruler() {
+            let pointer = self.pointer.map(|sample| sample.screen);
+            overlay.rulers(breadth, &mut self.marks.borrow_mut(), pointer)?;
         }
         Ok(())
     }
