@@ -105,11 +105,11 @@ async fn exchange(
     events: &Events,
     at: &mut (Option<PageId>, Stage),
 ) -> anyhow::Result<Outcome> {
-    let (token, body) = {
+    let token = koharu_config::secrets::get(TOKEN).await?;
+    let body = {
         let session = Arc::clone(session);
         let pages = pages.to_vec();
         tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-            let token = koharu_config::secrets::get(TOKEN)?;
             let session = session.lock();
             let pages = pages
                 .iter()
@@ -117,14 +117,11 @@ async fn exchange(
                 .map(|(index, page)| session.snapshot(*page, index))
                 .collect::<koharu_scene::Result<Vec<_>>>()?;
             let meta = session.project().meta().clone();
-            Ok((
-                token,
-                encode(&RemoteRun {
-                    meta,
-                    pages,
-                    request,
-                })?,
-            ))
+            Ok(encode(&RemoteRun {
+                meta,
+                pages,
+                request,
+            })?)
         })
         .await??
     };

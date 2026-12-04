@@ -26,6 +26,7 @@ impl Session {
             // A page made from its file takes the file's size.
             size: page.background.is_none().then_some(page.size),
             background: page.background.map(|background| background.file),
+            region: page.background.and_then(|background| background.region),
         });
         let at = Ref::from(page.id);
         if page

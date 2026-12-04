@@ -16,7 +16,7 @@ import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
 import { send, usePage, usePaste, useProject } from '@/lib/queries'
 import { copiedLayers, deleteSelection, duplicateLayers } from '@/lib/scene'
-import { toolKeys, useKeyboard, useShortcut } from '@/lib/shortcuts'
+import { pressesSpace, toolKeys, useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import { commands, type LayerId, type PageId, type Rgba } from '@koharu/ipc/protocol'
 
@@ -314,7 +314,14 @@ export function CanvasWorkspace() {
         held.current = null
       }
     },
-    { keydown: true, keyup: true, preventDefault: true },
+    {
+      keydown: true,
+      keyup: true,
+      preventDefault: true,
+      // Letting go of a hold puts the tool back wherever the focus went meanwhile.
+      ignoreEventWhen: (event) =>
+        pressesSpace(event) && !(event.type === 'keyup' && held.current !== null),
+    },
   )
   // A window that loses the focus mid-hold never hears Space let go.
   useEffect(() => {

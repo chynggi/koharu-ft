@@ -1,3 +1,56 @@
+## [0.114.0](https://github.com/koharu-rs/koharu/compare/0.113.2..0.114.0) - 2026-12-04
+
+### ⛰️  Features
+
+- List OpenCode and the other vendors rig connects, and sign in to GitHub Copilot ([#1884](https://github.com/koharu-rs/koharu/issues/1884)) - ([42f43ab](https://github.com/koharu-rs/koharu/commit/42f43abda978d04c660db2607f40cccfdde94b33))
+
+### 🐛 Bug Fixes
+
+- Wrap and copy errors in the activity popover, which now collapses to its title, and give error toasts its size and layout - ([a8677ba](https://github.com/koharu-rs/koharu/commit/a8677ba9ee537ba7c6918660be0354b452c2b500))
+
+## [0.113.2](https://github.com/koharu-rs/koharu/compare/0.113.1..0.113.2) - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- Give back libtorch's cached memory on Macs too, which kept every run's peak held after it ended - ([ef05a53](https://github.com/koharu-rs/koharu/commit/ef05a5379ee3600e0bd6e1116bb773dbe3608dbc))
+
+## [0.113.1](https://github.com/koharu-rs/koharu/compare/0.113.0..0.113.1) - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- Leave a background's region out of the agent's tool schemas, which it pushed past the 32,000 characters they may take - ([d9e6286](https://github.com/koharu-rs/koharu/commit/d9e628661d60813e1d681d1f11a22c928574aea9))
+
+## [0.113.0](https://github.com/koharu-rs/koharu/compare/0.112.0..0.113.0) - 2026-12-04
+
+### ⛰️  Features
+
+- Keep an imported long strip as one file whose pages show regions of it, and export them as that strip again ([#1867](https://github.com/koharu-rs/koharu/issues/1867)) - ([9e31899](https://github.com/koharu-rs/koharu/commit/9e31899419451fd3ca6f23b5b1b4fecb26d30b9e))
+
+### 🐛 Bug Fixes
+
+- Name the app Koharu in Windows menus and installers, keeping the MSI upgrade code - ([ae75091](https://github.com/koharu-rs/koharu/commit/ae75091270ceb266ba04d94088fa90c2c74d0bc3))
+
+### 📚 Documentation
+
+- Double-quote the rendering page's description, whose apostrophe broke its front matter and the Mintlify deployment - ([bda4530](https://github.com/koharu-rs/koharu/commit/bda45309eb30b3e442f1be7a8e30ee6034f81302))
+- List the arrow-key nudge and Ctrl+V, JPEG and WebP export everywhere, and the type bar in the quickstart - ([4361bc0](https://github.com/koharu-rs/koharu/commit/4361bc06b361351a1ad84aa3666beb6a34d93692))
+- Describe skewing, distorting, and perspective on the canvas ([#1865](https://github.com/koharu-rs/koharu/issues/1865)) - ([26e2eb4](https://github.com/koharu-rs/koharu/commit/26e2eb458a140e26fa34293587e039b3300e768f))
+- Say a pen's pressure sets the brush width and its eraser end erases ([#1864](https://github.com/koharu-rs/koharu/issues/1864)) - ([e5ca373](https://github.com/koharu-rs/koharu/commit/e5ca373f092da9c209419ca57afac35452e4fa00))
+
+## New Contributors ❤️
+
+* @mintlify[bot] made their first contribution in [#1865](https://github.com/koharu-rs/koharu/pull/1865)
+
+## [0.112.0](https://github.com/koharu-rs/koharu/compare/0.111.0..0.112.0) - 2026-12-04
+
+### ⛰️  Features
+
+- *(llm)* Add Qwen 4 35B A3B - ([8f2d5cb](https://github.com/koharu-rs/koharu/commit/8f2d5cbdf379ae547ea6238524d3594294dc60f4))
+
+### 🐛 Bug Fixes
+
+- *(llama)* Load llama.cpp b12973 - ([d84762c](https://github.com/koharu-rs/koharu/commit/d84762ccb8c232512b8acca2d755060da3fbf16a))
+
 ## [0.111.0](https://github.com/koharu-rs/koharu/compare/0.110.0..0.111.0) - 2026-12-04
 
 ### ⛰️  Features

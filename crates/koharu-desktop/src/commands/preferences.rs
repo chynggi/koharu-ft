@@ -91,18 +91,14 @@ pub struct Vendor {
 #[tauri::command]
 #[specta::specta]
 pub async fn list_vendors() -> Result<Vec<Vendor>> {
-    Ok(tokio::task::spawn_blocking(|| -> anyhow::Result<_> {
-        VENDORS
-            .iter()
-            .map(|&name| {
-                Ok(Vendor {
-                    name: name.to_owned(),
-                    connected: koharu_config::secrets::get(name)?.is_some(),
-                })
-            })
-            .collect()
-    })
-    .await??)
+    let mut vendors = Vec::with_capacity(VENDORS.len());
+    for &name in VENDORS {
+        vendors.push(Vendor {
+            name: name.to_owned(),
+            connected: koharu_config::secrets::get(name).await?.is_some(),
+        });
+    }
+    Ok(vendors)
 }
 
 /// Stores `vendor`'s API key, encrypted with the key the OS credential
@@ -110,24 +106,20 @@ pub async fn list_vendors() -> Result<Vec<Vendor>> {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_api_key(vendor: String, key: Option<String>) -> Result<()> {
-    Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-        match key {
-            Some(key) => koharu_config::secrets::set(&vendor, &SecretString::from(key))?,
-            None => koharu_config::secrets::delete(&vendor)?,
-        }
-        Ok(())
-    })
-    .await??)
+    match key {
+        Some(key) => koharu_config::secrets::set(&vendor, SecretString::from(key)).await?,
+        None => koharu_config::secrets::delete(&vendor).await?,
+    }
+    Ok(())
 }
 
 /// Whether the processing server's token is stored.
 #[tauri::command]
 #[specta::specta]
 pub async fn has_server_token() -> Result<bool> {
-    Ok(tokio::task::spawn_blocking(|| {
-        koharu_config::secrets::get(koharu_pipeline::remote::TOKEN).map(|token| token.is_some())
-    })
-    .await??)
+    Ok(koharu_config::secrets::get(koharu_pipeline::remote::TOKEN)
+        .await?
+        .is_some())
 }
 
 /// Stores the processing server's token, encrypted as an API key is, or
@@ -135,13 +127,14 @@ pub async fn has_server_token() -> Result<bool> {
 #[tauri::command]
 #[specta::specta]
 pub async fn set_server_token(token: Option<String>) -> Result<()> {
-    Ok(tokio::task::spawn_blocking(move || match token {
+    match token {
         Some(token) => {
-            koharu_config::secrets::set(koharu_pipeline::remote::TOKEN, &SecretString::from(token))
+            koharu_config::secrets::set(koharu_pipeline::remote::TOKEN, SecretString::from(token))
+                .await?
         }
-        None => koharu_config::secrets::delete(koharu_pipeline::remote::TOKEN),
-    })
-    .await??)
+        None => koharu_config::secrets::delete(koharu_pipeline::remote::TOKEN).await?,
+    }
+    Ok(())
 }
 
 /// The sign-in waiting for the user, which the next one or `stop_sign_in`

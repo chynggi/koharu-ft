@@ -25,4 +25,7 @@ pub enum Error {
     EmptySecret(String),
     #[error("secrets come from the environment here; set `{0}` and start again")]
     FromEnvironment(String),
+    /// A secret's blocking call panicked, or the runtime shut down first.
+    #[error("the secrets' blocking call didn't finish: {0}")]
+    Blocking(#[from] tokio::task::JoinError),
 }

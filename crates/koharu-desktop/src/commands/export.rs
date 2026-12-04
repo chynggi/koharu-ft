@@ -1,5 +1,6 @@
 //! Export: pages as PNG, JPEG, WebP, or PSD files in a folder, and as a CBZ
-//! of those images or a PDF there, named by a filename pattern.
+//! of those images or a PDF there, named by a filename pattern. As images,
+//! the pages a long strip was cut into go out as that strip again.
 
 use std::{
     collections::HashSet,
@@ -22,7 +23,7 @@ use image::{
     imageops,
 };
 use koharu_psd::Labels;
-use koharu_scene::{PageId, Session};
+use koharu_scene::{Background, Page, PageId, Session};
 use krilla::{Document, geom::Size, image::Image, page::PageSettings};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -78,6 +79,21 @@ impl ImageFormat {
         }
     }
 
+    /// Fails for an image larger than the format holds: JPEG's sides are 16
+    /// bits, and libwebp's `WEBP_MAX_DIMENSION` is 16383.
+    fn check(self, width: u32, height: u32) -> anyhow::Result<()> {
+        let (name, largest) = match self {
+            Self::Png => return Ok(()),
+            Self::Jpeg { .. } => ("JPEG", 65_535),
+            Self::Webp { .. } => ("WebP", 16_383),
+        };
+        ensure!(
+            width.max(height) <= largest,
+            "a {name} image is at most {largest} pixels a side, and this one is {width}×{height}"
+        );
+        Ok(())
+    }
+
     fn encode(self, image: RgbaImage) -> anyhow::Result<Vec<u8>> {
         let mut bytes = Vec::new();
         match self {
@@ -108,11 +124,6 @@ impl ImageFormat {
             // libwebp leaves out the alpha of a page with no transparency.
             Self::Webp { quality } => {
                 let (width, height) = image.dimensions();
-                // libwebp's `WEBP_MAX_DIMENSION`.
-                ensure!(
-                    width.max(height) <= 16383,
-                    "a WebP image is at most 16383 pixels a side, and the page is {width}×{height}"
-                );
                 bytes = webp::Encoder::from_rgba(image.as_raw(), width, height)
                     .encode_simple(false, quality.into())
                     .map_err(|error| anyhow!("libwebp failed with {error:?}"))?
@@ -224,19 +235,18 @@ struct Job<'a> {
 impl Job<'_> {
     fn write(&self, name: &str, pages: &[PageId], folder: &Path) -> anyhow::Result<()> {
         let chosen: HashSet<PageId> = pages.iter().copied().collect();
-        // Each chosen page with its 1-based place in the project and its name.
-        let pages: Vec<(usize, PageId, String)> = {
+        let runs = {
             let session = self.session.lock();
             let project = session.project();
             for &page in &chosen {
                 project.page(page)?;
             }
-            project
-                .pages()
-                .enumerate()
-                .filter(|(_, page)| chosen.contains(&page.id))
-                .map(|(index, page)| (index + 1, page.id, page.name.clone()))
-                .collect()
+            runs(
+                project
+                    .pages()
+                    .enumerate()
+                    .filter(|(_, page)| chosen.contains(&page.id)),
+            )
         };
         let formats = &self.options.formats;
         let image_format = self.options.image;
@@ -251,6 +261,14 @@ impl Job<'_> {
             fs_err::create_dir_all(&directory)?;
             Ok(directory)
         };
+        let images_out = image_files || formats.contains(&ExportFormat::Cbz);
+        // Fails before anything is written when an image is larger than its
+        // format holds.
+        if images_out {
+            for run in &runs {
+                image_format.check(run.width, run.height)?;
+            }
+        }
         let image_folder = image_files.then(|| directory(extension)).transpose()?;
         let psd_folder = psd_files.then(|| directory("psd")).transpose()?;
         let project_file = |extension: &str| {
@@ -270,15 +288,15 @@ impl Job<'_> {
             .contains(&ExportFormat::Pdf)
             .then(|| project_file("pdf"));
         let mut pdf_document = pdf_path.is_some().then(Document::new);
-        let total = u32::try_from(pages.len()).unwrap_or(u32::MAX);
-        let _ = self.on_progress.send(ExportProgress {
-            completed: 0,
-            total,
-        });
+        let total = u32::try_from(runs.iter().map(|run| run.pages.len()).sum::<usize>())
+            .unwrap_or(u32::MAX);
+        let mut completed = 0u32;
+        let _ = self.on_progress.send(ExportProgress { completed, total });
+        let renderer = self.app.renderer.passing();
         // Names repeat across folders and the archive, but never within one.
         let (mut image_names, mut psd_names, mut entry_names) =
             (Names::default(), Names::default(), Names::default());
-        for (completed, (index, page, label)) in (1u32..).zip(pages) {
+        for run in runs {
             if self.stop.load(Ordering::Relaxed) {
                 drop(archive);
                 if let Some(path) = archive_path {
@@ -286,12 +304,32 @@ impl Job<'_> {
                 }
                 return Ok(());
             }
-            let stem = self.template.render(index, &label)?;
-            if image_folder.is_some() || archive.is_some() || pdf_document.is_some() {
-                let frame = self.app.renderer.render(&self.session.lock(), page)?;
-                let image = frame.rasterize()?.image;
-                if image_folder.is_some() || archive.is_some() {
-                    let encoded = image_format.encode(image.clone())?;
+            if images_out || pdf_document.is_some() {
+                let images = run
+                    .pages
+                    .iter()
+                    .map(|(_, page, _)| -> anyhow::Result<RgbaImage> {
+                        let frame = renderer.render(&self.session.lock(), *page)?;
+                        Ok(frame.rasterize()?.image)
+                    })
+                    .collect::<anyhow::Result<Vec<_>>>()?;
+                if images_out {
+                    // A run takes its first page's name.
+                    let (index, _, label) = &run.pages[0];
+                    let stem = self.template.render(*index, label)?;
+                    let joined = match &images[..] {
+                        [image] => image.clone(),
+                        _ => {
+                            let mut strip = RgbaImage::new(run.width, run.height);
+                            let mut top = 0;
+                            for image in &images {
+                                imageops::replace(&mut strip, image, 0, top);
+                                top += i64::from(image.height());
+                            }
+                            strip
+                        }
+                    };
+                    let encoded = image_format.encode(joined)?;
                     if let Some(directory) = &image_folder {
                         let file = format!("{}.{extension}", image_names.unique(stem.clone()));
                         fs_err::write(directory.join(file), &encoded)?;
@@ -301,32 +339,40 @@ impl Job<'_> {
                         let options = ::zip::write::SimpleFileOptions::default()
                             .compression_method(::zip::CompressionMethod::Stored);
                         archive.start_file(
-                            format!("{}.{extension}", entry_names.unique(stem.clone())),
+                            format!("{}.{extension}", entry_names.unique(stem)),
                             options,
                         )?;
                         archive.write_all(&encoded)?;
                     }
                 }
                 if let Some(pdf) = &mut pdf_document {
-                    let (width, height) = image.dimensions();
-                    // Import's own scale, so a page read back keeps its pixels.
-                    let size = Size::from_wh(width as f32 / PDF_SCALE, height as f32 / PDF_SCALE)
-                        .context("a page has no pixels")?;
-                    pdf.start_page_with(PageSettings::new(size))
-                        .surface()
-                        .draw_image(Image::from_rgba8(image.into_raw(), width, height), size);
+                    for image in images {
+                        let (width, height) = image.dimensions();
+                        // Import's own scale, so a page read back keeps its pixels.
+                        let size =
+                            Size::from_wh(width as f32 / PDF_SCALE, height as f32 / PDF_SCALE)
+                                .context("a page has no pixels")?;
+                        pdf.start_page_with(PageSettings::new(size))
+                            .surface()
+                            .draw_image(Image::from_rgba8(image.into_raw(), width, height), size);
+                    }
                 }
             }
             if let Some(directory) = &psd_folder {
-                let psd = koharu_psd::export(
-                    &self.session.lock(),
-                    &self.app.renderer,
-                    page,
-                    self.labels,
-                )?;
-                let file = format!("{}.psd", psd_names.unique(stem));
-                fs_err::write(directory.join(file), psd)?;
+                for (index, page, label) in &run.pages {
+                    let stem = self.template.render(*index, label)?;
+                    let psd = koharu_psd::export(
+                        &self.session.lock(),
+                        &self.app.renderer,
+                        *page,
+                        self.labels,
+                    )?;
+                    let file = format!("{}.psd", psd_names.unique(stem));
+                    fs_err::write(directory.join(file), psd)?;
+                }
             }
+            completed =
+                completed.saturating_add(u32::try_from(run.pages.len()).unwrap_or(u32::MAX));
             let _ = self.on_progress.send(ExportProgress { completed, total });
         }
         if let Some(archive) = archive {
@@ -337,4 +383,53 @@ impl Job<'_> {
         }
         Ok(())
     }
+}
+
+/// Pages that go out as one image: a page, or a run of the pages a long strip
+/// was cut into, each showing the part of it right under the last's, joined
+/// as Clip Studio Paint's Export webtoon writes a long canvas whole. It takes
+/// its first page's name, so exporting it again replaces its own file.
+struct Run {
+    /// Each page's 1-based place in the project, id, and name.
+    pages: Vec<(usize, PageId, String)>,
+    width: u32,
+    height: u32,
+}
+
+/// `pages`, each with its 0-based place in the project, as the images they go
+/// out as.
+fn runs<'a>(pages: impl IntoIterator<Item = (usize, &'a Page)>) -> Vec<Run> {
+    let mut runs: Vec<Run> = Vec::new();
+    let mut last = None;
+    for (index, page) in pages {
+        let entry = (index + 1, page.id, page.name.clone());
+        match runs.last_mut() {
+            Some(run) if continues(last, page.background) => {
+                run.pages.push(entry);
+                run.height += page.size.height;
+            }
+            _ => runs.push(Run {
+                pages: vec![entry],
+                width: page.size.width,
+                height: page.size.height,
+            }),
+        }
+        last = page.background;
+    }
+    runs
+}
+
+/// Whether a page with background `next` shows the part of a strip right
+/// under one with `previous`.
+fn continues(previous: Option<Background>, next: Option<Background>) -> bool {
+    let (Some(previous), Some(next)) = (previous, next) else {
+        return false;
+    };
+    let (Some(above), Some(below)) = (previous.region, next.region) else {
+        return false;
+    };
+    previous.file == next.file
+        && above.x == below.x
+        && above.width == below.width
+        && i64::from(above.y) + i64::from(above.height) == i64::from(below.y)
 }
