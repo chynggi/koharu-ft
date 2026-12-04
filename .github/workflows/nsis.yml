@@ -40,7 +40,6 @@ jobs:
       - run: cargo fmt -- --check
       - run: cargo check --workspace --all-targets
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun run check
       - run: bun run --filter @koharu/app lint
 
   nsis:

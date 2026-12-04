@@ -7,7 +7,15 @@ import { pagesKey, projectKey, queryClient, type ProjectView } from '@/lib/queri
 import type { PageSummary } from '@koharu/ipc/protocol'
 
 function summary(id: string): PageSummary {
-  return { id, size: { width: 100, height: 100 }, background: null, texts: 0, translated: 0 }
+  return {
+    id,
+    name: '',
+    chapter: null,
+    size: { width: 100, height: 100 },
+    background: null,
+    texts: 0,
+    translated: 0,
+  }
 }
 
 function project(ids: string[]): ProjectView {
