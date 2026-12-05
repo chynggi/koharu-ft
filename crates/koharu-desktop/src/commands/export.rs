@@ -1,6 +1,7 @@
 //! Export: pages as PNG, JPEG, WebP, or PSD files in a folder, and as a CBZ
 //! of those images or a PDF there, named by a filename pattern. As images,
-//! the pages a long strip was cut into go out as that strip again.
+//! the pages a long strip was cut into go out as that strip again. The menu
+//! picks the folder in a dialog, and the agent's `export` tool is told.
 
 use std::{
     collections::HashSet,
@@ -22,11 +23,16 @@ use image::{
     },
     imageops,
 };
+use koharu_agent::{failed, schema};
 use koharu_psd::Labels;
+use koharu_renderer::Renderer;
 use koharu_scene::{Background, Page, PageId, Session};
 use krilla::{Document, geom::Size, image::Image, page::PageSettings};
 use parking_lot::Mutex;
+use rig_core::tool::{Tool, ToolContext, ToolExecutionError};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use specta::Type;
 use tauri::{State, Window, ipc::Channel};
 use tauri_runtime_cef::CefRuntime;
@@ -37,7 +43,7 @@ use crate::app::App;
 
 mod naming;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Type, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ExportFormat {
     /// Each page as an image in the export's `ImageFormat`.
@@ -48,7 +54,8 @@ pub enum ExportFormat {
     Pdf,
 }
 
-#[derive(Clone, Debug, Deserialize, Type)]
+#[derive(Clone, Debug, Deserialize, Type, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ExportOptions {
     pub formats: Vec<ExportFormat>,
     /// How the page images and a CBZ's entries are written.
@@ -62,12 +69,18 @@ pub struct ExportOptions {
 
 /// How a flattened page is written: PNG's without loss, JPEG's and WebP's at
 /// a quality from 1 to 100.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Type, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImageFormat {
     Png,
-    Jpeg { quality: u8 },
-    Webp { quality: u8 },
+    Jpeg {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
+    Webp {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
 }
 
 impl ImageFormat {
@@ -188,29 +201,28 @@ pub async fn export(
     else {
         return Ok(());
     };
-    let stop = Arc::new(AtomicBool::new(false));
-    if let Some(going) = EXPORTING.lock().replace(Arc::clone(&stop)) {
-        going.store(true, Ordering::Relaxed);
-    }
+    let stop = start();
     let app = Arc::clone(&app);
     let going = Arc::clone(&stop);
     let written = tokio::task::spawn_blocking(move || {
+        let progress = |progress| {
+            let _ = on_progress.send(progress);
+        };
         let job = Job {
-            app: &app,
+            renderer: &app.renderer,
             session: &session,
             template: &template,
             options: &options,
-            labels: &labels,
+            labels: Some(&labels),
             stop: &stop,
-            on_progress: &on_progress,
+            on_progress: &progress,
         };
         job.write(&name, &pages, &folder)
     })
     .await;
-    EXPORTING
-        .lock()
-        .take_if(|current| Arc::ptr_eq(current, &going));
-    Ok(written??)
+    finish(&going);
+    written??;
+    Ok(())
 }
 
 /// Stops the export writing after the page it's on.
@@ -222,18 +234,128 @@ pub fn stop_export() {
     }
 }
 
+/// Makes an export the one writing, and stops the one before after the page
+/// it's on, so two never write the same file.
+fn start() -> Arc<AtomicBool> {
+    let stop = Arc::new(AtomicBool::new(false));
+    if let Some(going) = EXPORTING.lock().replace(Arc::clone(&stop)) {
+        going.store(true, Ordering::Relaxed);
+    }
+    stop
+}
+
+/// Ends the export `stop` belongs to, unless another took its place.
+fn finish(stop: &Arc<AtomicBool>) {
+    EXPORTING
+        .lock()
+        .take_if(|current| Arc::ptr_eq(current, stop));
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ExportArgs {
+    /// The folder on this machine the files go into, as an absolute path,
+    /// made if it isn't there.
+    destination: PathBuf,
+    /// The pages to export, which go out in the project's order whatever
+    /// theirs; every page when left out.
+    pages: Option<Vec<PageId>>,
+    /// What the pages go out as and how their files are named.
+    options: ExportOptions,
+    /// The CBZ's and PDF's file name without its extension; `project` when
+    /// left out.
+    name: Option<String>,
+    /// The names of the layers a PSD needs where the scene has none, in the
+    /// user's language; needed for PSD files alone.
+    labels: Option<Labels>,
+}
+
+/// The agent's `export`: the menu's, into the folder it's told.
+pub(crate) struct Export;
+
+impl Tool for Export {
+    const NAME: &'static str = "export";
+    type Args = ExportArgs;
+    type Output = Vec<String>;
+    type Error = ToolExecutionError;
+
+    fn description(&self) -> String {
+        "Write the project's pages, or some of them, into a folder on this machine as the \
+         editor's export does: PNG, JPEG, WebP, or layered PSD files named by a pattern, and a \
+         CBZ of the images or a PDF. Replaces the files already there, and stops an export \
+         already writing. Answers the files written, relative to the folder."
+            .to_owned()
+    }
+
+    fn parameters(&self) -> Value {
+        schema::<ExportArgs>()
+    }
+
+    async fn call(
+        &self,
+        context: &mut ToolContext,
+        args: ExportArgs,
+    ) -> std::result::Result<Vec<String>, Self::Error> {
+        let tools = koharu_agent::project(context)?;
+        let ExportArgs {
+            destination,
+            pages,
+            options,
+            name,
+            labels,
+        } = args;
+        if !destination.is_absolute() {
+            return Err(failed("the destination isn't an absolute path"));
+        }
+        if options.formats.is_empty() {
+            return Err(failed("an export needs a format"));
+        }
+        let template = Template::parse(&options.pattern).map_err(failed)?;
+        let pages = match pages {
+            Some(pages) => pages,
+            None => tools.session().lock().project().pages().map(|page| page.id).collect(),
+        };
+        if pages.is_empty() {
+            return Err(failed("there are no pages to export"));
+        }
+        let stop = start();
+        let going = Arc::clone(&stop);
+        // On a blocking thread, an export already writing finishes even when
+        // the call is dropped.
+        let written = tokio::task::spawn_blocking(move || {
+            let job = Job {
+                renderer: tools.renderer(),
+                session: tools.session(),
+                template: &template,
+                options: &options,
+                labels: labels.as_ref(),
+                stop: &stop,
+                on_progress: &|_: ExportProgress| {},
+            };
+            job.write(&name.unwrap_or_default(), &pages, &destination)
+                .map_err(|error| failed(format!("{error:#}")))
+        })
+        .await;
+        finish(&going);
+        written.map_err(failed)?
+    }
+}
+
 struct Job<'a> {
-    app: &'a App,
+    renderer: &'a Renderer,
     session: &'a Mutex<Session>,
     template: &'a Template,
     options: &'a ExportOptions,
-    labels: &'a Labels,
+    /// Needed when PSD files are written.
+    labels: Option<&'a Labels>,
     stop: &'a AtomicBool,
-    on_progress: &'a Channel<ExportProgress>,
+    on_progress: &'a dyn Fn(ExportProgress),
 }
 
 impl Job<'_> {
-    fn write(&self, name: &str, pages: &[PageId], folder: &Path) -> anyhow::Result<()> {
+    /// Answers the files written, relative to `folder`; a stopped export the
+    /// ones written before it stopped.
+    fn write(&self, name: &str, pages: &[PageId], folder: &Path) -> anyhow::Result<Vec<String>> {
         let chosen: HashSet<PageId> = pages.iter().copied().collect();
         let runs = {
             let session = self.session.lock();
@@ -253,6 +375,11 @@ impl Job<'_> {
         let extension = image_format.extension();
         let image_files = formats.contains(&ExportFormat::Images);
         let psd_files = formats.contains(&ExportFormat::Psd);
+        let labels = match (psd_files, self.labels) {
+            (true, None) => anyhow::bail!("a PSD export needs its layers' labels"),
+            (_, labels) => labels,
+        };
+        fs_err::create_dir_all(folder)?;
         let directory = |extension: &str| -> anyhow::Result<PathBuf> {
             let directory = match self.options.subfolders && image_files && psd_files {
                 true => folder.join(extension),
@@ -291,18 +418,23 @@ impl Job<'_> {
         let total = u32::try_from(runs.iter().map(|run| run.pages.len()).sum::<usize>())
             .unwrap_or(u32::MAX);
         let mut completed = 0u32;
-        let _ = self.on_progress.send(ExportProgress { completed, total });
-        let renderer = self.app.renderer.passing();
+        (self.on_progress)(ExportProgress { completed, total });
+        let renderer = self.renderer.passing();
         // Names repeat across folders and the archive, but never within one.
         let (mut image_names, mut psd_names, mut entry_names) =
             (Names::default(), Names::default(), Names::default());
+        let mut written = Vec::new();
+        let relative = |path: &Path| {
+            let path = path.strip_prefix(folder).unwrap_or(path);
+            path.to_string_lossy().into_owned()
+        };
         for run in runs {
             if self.stop.load(Ordering::Relaxed) {
                 drop(archive);
                 if let Some(path) = archive_path {
                     fs_err::remove_file(path)?;
                 }
-                return Ok(());
+                return Ok(written);
             }
             if images_out || pdf_document.is_some() {
                 let images = run
@@ -332,7 +464,9 @@ impl Job<'_> {
                     let encoded = image_format.encode(joined)?;
                     if let Some(directory) = &image_folder {
                         let file = format!("{}.{extension}", image_names.unique(stem.clone()));
-                        fs_err::write(directory.join(file), &encoded)?;
+                        let path = directory.join(file);
+                        fs_err::write(&path, &encoded)?;
+                        written.push(relative(&path));
                     }
                     if let Some(archive) = &mut archive {
                         // Already-compressed images gain nothing from deflate.
@@ -358,30 +492,29 @@ impl Job<'_> {
                     }
                 }
             }
-            if let Some(directory) = &psd_folder {
+            if let (Some(directory), Some(labels)) = (&psd_folder, labels) {
                 for (index, page, label) in &run.pages {
                     let stem = self.template.render(*index, label)?;
-                    let psd = koharu_psd::export(
-                        &self.session.lock(),
-                        &self.app.renderer,
-                        *page,
-                        self.labels,
-                    )?;
-                    let file = format!("{}.psd", psd_names.unique(stem));
-                    fs_err::write(directory.join(file), psd)?;
+                    let psd =
+                        koharu_psd::export(&self.session.lock(), self.renderer, *page, labels)?;
+                    let path = directory.join(format!("{}.psd", psd_names.unique(stem)));
+                    fs_err::write(&path, psd)?;
+                    written.push(relative(&path));
                 }
             }
             completed =
                 completed.saturating_add(u32::try_from(run.pages.len()).unwrap_or(u32::MAX));
-            let _ = self.on_progress.send(ExportProgress { completed, total });
+            (self.on_progress)(ExportProgress { completed, total });
         }
-        if let Some(archive) = archive {
+        if let (Some(archive), Some(path)) = (archive, &archive_path) {
             archive.finish()?;
+            written.push(relative(path));
         }
         if let (Some(path), Some(pdf)) = (pdf_path, pdf_document) {
-            fs_err::write(path, pdf.finish()?)?;
+            fs_err::write(&path, pdf.finish()?)?;
+            written.push(relative(&path));
         }
-        Ok(())
+        Ok(written)
     }
 }
 
