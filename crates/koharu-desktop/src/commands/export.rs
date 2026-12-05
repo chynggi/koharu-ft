@@ -313,7 +313,13 @@ impl Tool for Export {
         let template = Template::parse(&options.pattern).map_err(failed)?;
         let pages = match pages {
             Some(pages) => pages,
-            None => tools.session().lock().project().pages().map(|page| page.id).collect(),
+            None => tools
+                .session()
+                .lock()
+                .project()
+                .pages()
+                .map(|page| page.id)
+                .collect(),
         };
         if pages.is_empty() {
             return Err(failed("there are no pages to export"));
