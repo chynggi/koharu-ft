@@ -23,7 +23,7 @@ Koharu is a local-first manga translator: a Rust workspace with a TypeScript int
 - Write the smallest code that does the job. Inline a helper with one caller, keep a small module in its parent, and do not wrap a type without adding a responsibility.
 - Reach for a crate before writing code: a well-known external crate first, then one in this repository. Hand-write only what no crate covers, and prefer a cross-platform crate to per-platform branches.
 - Keep safe public APIs apart from unsafe FFI, dynamic loading, and build integration.
-- Do not hand-edit generated or derived source. Change its input and rerun the generator.
+- Do not hand-edit generated or derived source. Change its input; the GitHub workflow reruns the generator and commits its output.
 - Comments explain ownership, invariants, upstream mapping, or a deliberate divergence. Do not narrate straightforward code.
 - Do not commit credentials, model weights, datasets, generated outputs, or machine-specific files.
 - Search with `rg`, never `grep`.
@@ -53,7 +53,7 @@ Koharu is a local-first manga translator: a Rust workspace with a TypeScript int
 
 ## Verification
 
-- Run the smallest relevant check or focused test once, in the debug profile. Run full suites, other profiles, or end-to-end tests only when asked.
+- In this fork, do not build, check, test, or run generators locally: push and let the GitHub workflow do it. It regenerates the IPC bindings and commits them, checks formatting, compiles, and lints, and builds the installer. Read its results; a failed job is fixed and pushed again. Run something locally only when the user asks.
 - Add a test only where it protects a real regression boundary. Do not lock a translated phrase, a language display name, a registration string, or a one-line behavior the owner can read. Do not add a second harness for behavior existing tests cover, a test of a compatibility shim, or a benchmark nobody asked for.
 - A model port needs a structured comparison with upstream on identical inputs: shapes, ranges, boxes, scores, masks, and ordering. A green build is not that comparison.
 - A UI change needs a screenshot of the affected state. For truncation, include a long label.
