@@ -16,9 +16,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  check:
-    name: Check
+  # Regenerates the IPC bindings from the commands and commits them when they
+  # changed, so the jobs below build what the generator writes. A push with
+  # GITHUB_TOKEN starts no workflow, so the commit doesn't run this again.
+  bindings:
+    name: IPC bindings
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - run: |
           sudo apt update
@@ -36,6 +43,44 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: Swatinem/rust-cache@v2
         with:
+          shared-key: koharu-ipc
+      - run: cargo run -p koharu-desktop --bin ipc
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # Only the generated file, as other files aren't kept formatted.
+      - run: bun x oxfmt packages/ipc/src/protocol.ts
+      - id: commit
+        run: |
+          if ! git diff --quiet -- packages/ipc/src/protocol.ts; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'chore(ipc): regenerate the bindings' -- packages/ipc/src/protocol.ts
+            git push
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check
+    needs: bindings
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo apt update
+          sudo apt install --no-install-recommends \
+            libgtk-4-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.bindings.outputs.sha }}
+      - uses: oven-sh/setup-bun@v2
+      - uses: Swatinem/rust-cache@v2
+        with:
           shared-key: koharu-check
       - run: cargo fmt -- --check
       - run: cargo check --workspace --all-targets
@@ -44,9 +89,12 @@ jobs:
 
   nsis:
     name: NSIS installer
+    needs: bindings
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.bindings.outputs.sha }}
       - uses: oven-sh/setup-bun@v2
       - uses: Swatinem/rust-cache@v2
         with:

@@ -112,9 +112,11 @@ fn commands(
         if !docs.is_empty() {
             let _ = writeln!(entries, "/** {docs} */");
         }
+        // The invoke options are named apart from every command argument, as an
+        // argument named `options` would otherwise be shadowed by them.
         let _ = writeln!(
             entries,
-            r#"{}: ({}) => runner("{name}", (options) => invoke<{result}>("{name}", {{ {} }}, options)),"#,
+            r#"{}: ({}) => runner("{name}", (invokeOptions) => invoke<{result}>("{name}", {{ {} }}, invokeOptions)),"#,
             function.name().to_lower_camel_case(),
             params.join(", "),
             keys.join(", "),
