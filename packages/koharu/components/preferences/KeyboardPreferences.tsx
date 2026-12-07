@@ -61,6 +61,8 @@ const names: Record<Shortcut, ParseKeys> = {
   looserTracking: 'settings.keyboard.looserTracking',
   smallerBrush: 'tools.decreaseBrushSize',
   biggerBrush: 'tools.increaseBrushSize',
+  previousPage: 'settings.keyboard.previousPage',
+  nextPage: 'settings.keyboard.nextPage',
   ...(Object.fromEntries(tools.map((tool) => [tool, `tools.${tool}`])) as Record<Tool, ParseKeys>),
 }
 
@@ -82,7 +84,19 @@ const groups: [ParseKeys, Shortcut[]][] = [
   ],
   [
     'menu.view',
-    ['zoomIn', 'zoomOut', 'fit', 'actualSize', 'original', 'rulers', 'grid', 'snap', 'layers'],
+    [
+      'zoomIn',
+      'zoomOut',
+      'fit',
+      'actualSize',
+      'original',
+      'rulers',
+      'grid',
+      'snap',
+      'layers',
+      'previousPage',
+      'nextPage',
+    ],
   ],
   [
     'settings.keyboard.text',

@@ -60,6 +60,9 @@ export const commandKeys = {
   /** Photoshop's [ and ], the brush a step smaller and larger. */
   smallerBrush: 'BracketLeft',
   biggerBrush: 'BracketRight',
+  /** The page before and after the shown one, after koharu-context by ofekn1. */
+  previousPage: 'PageUp',
+  nextPage: 'PageDown',
 } as const
 
 /** Each tool's key, Photoshop's for its counterpart: the Move tool's V, the Direct Selection

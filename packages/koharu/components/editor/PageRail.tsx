@@ -27,6 +27,7 @@ import { useDebounce } from 'use-debounce'
 
 import { send, thumbnailKey, useImportPages, usePage, useProject } from '@/lib/queries'
 import { deletePages, mergePages, movePage, updatePage } from '@/lib/scene'
+import { useShortcut } from '@/lib/shortcuts'
 import { pipelineStages, useKoharuStore } from '@/lib/store'
 import { commands, type ImportSource, type PageSummary, type Stage } from '@koharu/ipc/protocol'
 import {
@@ -147,7 +148,7 @@ export function PageRail() {
     )
       return
     const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
-    if (!step || dragged || useKoharuStore.getState().settingsOpen) return
+    if (!step) return
     if (
       event.target instanceof HTMLElement &&
       (event.target.isContentEditable ||
@@ -156,13 +157,23 @@ export function PageRail() {
         ))
     )
       return
+    if (turn(step)) event.preventDefault()
+  })
 
+  /** Shows the page `step` from the shown one; whether there was one. */
+  const turn = (step: number) => {
+    if (dragged || useKoharuStore.getState().settingsOpen) return false
     const from = pages.findIndex((page) => page.id === active)
     const next = from + step
-    if (from < 0 || !pages[next]) return
-    event.preventDefault()
+    if (from < 0 || !pages[next]) return false
     select(next, false, false)
     pageVirtualizer.scrollToIndex(next, { align: 'auto' })
+    return true
+  }
+
+  // Page Up and Page Down, after koharu-context by ofekn1.
+  useShortcut(['previousPage', 'nextPage'], (key) => turn(key === 'nextPage' ? 1 : -1), {
+    preventDefault: true,
   })
 
   useEffect(() => {
