@@ -275,6 +275,7 @@ impl Transform {
             ops.push(Op::DuplicateLayer {
                 layer: Ref::from(control.layer),
                 id: Some(Ref::from(copy.layer)),
+                page: None,
                 index: None,
             });
             ops.push(transformed(&copy, self.by(control)));

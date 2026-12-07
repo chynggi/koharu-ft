@@ -561,6 +561,9 @@ mod tests {
             size: 16.0,
             fill,
             stroke: None,
+            stroke_position: Default::default(),
+            stroke_join: Default::default(),
+            outer_stroke: None,
             orientation: Set::Mixed,
             tracking: 0.0,
         })
