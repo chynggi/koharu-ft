@@ -25,7 +25,7 @@ pub use icu_locale_core::{LanguageIdentifier, subtags::Script};
 pub use ids::{Hash, LayerId, PageId, ProjectId, Ref, Revision, Uuid};
 pub use kinds::*;
 pub use layer::{Attributes, Layer, NewLayer, PixelFormat};
-pub use project::{Background, Meta, Page, Project, locked_inside};
+pub use project::{Background, GlossaryEntry, Meta, Page, Project, locked_inside};
 pub use query::{Answer, PageSummary, ProjectAnswer, Query, TextMatch};
 pub use session::{EXTENSION, Session};
 pub use text::{

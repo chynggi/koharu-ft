@@ -6,6 +6,7 @@ import {
   type CharStyle,
   type ColorAdjust,
   type Face,
+  type GlossaryEntry,
   type Kernel,
   type Layer,
   type LayerId,
@@ -163,6 +164,11 @@ export function applyDefaultStyles(styles: Faces): Promise<Change> {
     { op: 'update_meta', patch: { styles: null } },
     { op: 'update_meta', patch: { styles } },
   ])
+}
+
+/** Replaces this project's glossary with `entries`, in one undo step. */
+export function setGlossary(entries: GlossaryEntry[]): Promise<Change> {
+  return edit('set_glossary', [{ op: 'update_meta', patch: { glossary: entries } }])
 }
 
 /** The ops of `setFit`. */

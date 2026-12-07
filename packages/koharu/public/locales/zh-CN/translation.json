@@ -183,6 +183,17 @@
     "title": "图库",
     "yourSeries": "你的系列"
   },
+  "glossary": {
+    "add": "添加条目",
+    "description": "每个名称和术语始终使用的译法。翻译时会把页面中出现的条目告诉模型。",
+    "empty": "还没有条目。",
+    "note": "备注",
+    "remove": "删除条目",
+    "save": "保存",
+    "source": "原文",
+    "target": "译文",
+    "title": "术语表"
+  },
   "history": {
     "close": "关闭历史记录",
     "opened": "打开时",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "调整大小",
       "rotate": "旋转",
+      "set_glossary": "编辑术语表",
       "set_locked": "锁定或解锁",
       "set_source_text": "编辑原文",
       "set_style": "更改文字样式",
@@ -382,6 +394,7 @@
     "file": "文件",
     "fit": "适应窗口",
     "github": "GitHub",
+    "glossary": "术语表",
     "grid": "网格",
     "help": "帮助",
     "history": "历史记录",

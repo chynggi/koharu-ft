@@ -183,6 +183,17 @@
     "title": "圖庫",
     "yourSeries": "你的系列"
   },
+  "glossary": {
+    "add": "新增條目",
+    "description": "每個名稱和術語始終使用的譯法。翻譯時會把頁面中出現的條目告訴模型。",
+    "empty": "還沒有條目。",
+    "note": "備註",
+    "remove": "刪除條目",
+    "save": "儲存",
+    "source": "原文",
+    "target": "譯文",
+    "title": "術語表"
+  },
   "history": {
     "close": "關閉步驟記錄",
     "opened": "開啟時",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "調整大小",
       "rotate": "旋轉",
+      "set_glossary": "編輯術語表",
       "set_locked": "鎖定或解鎖",
       "set_source_text": "編輯原文",
       "set_style": "變更文字樣式",
@@ -382,6 +394,7 @@
     "file": "檔案",
     "fit": "適應視窗",
     "github": "GitHub",
+    "glossary": "術語表",
     "grid": "格點",
     "help": "說明",
     "history": "步驟記錄",

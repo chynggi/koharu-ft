@@ -24,7 +24,7 @@ use icu_locale::LocaleExpander;
 use icu_locale_core::{LanguageIdentifier, Locale, langid, subtags::language};
 use indoc::formatdoc;
 use koharu_llm::rig::{completion::Reasoning, driver::DynModel};
-use koharu_scene::{Block, LayerId, Op, PageId, Project};
+use koharu_scene::{Block, GlossaryEntry, LayerId, Op, PageId, Project};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -81,22 +81,34 @@ impl Default for TranslatorConfig {
 /// as bilibili/Index-Translate's `docs/prompts.md` gives it
 /// (93ac63774d1c6939aec05e6f0f191bf90f225365, Apache-2.0), for the JSON the
 /// answer is parsed by; then the user's instructions as they wrote them,
-/// whatever their form.
-fn system(config: &TranslatorConfig) -> Result<String> {
-    let template = formatdoc! {"
+/// whatever their form; then the project's glossary entries the page has.
+fn system(config: &TranslatorConfig, glossary: &[GlossaryEntry]) -> Result<String> {
+    let mut system = formatdoc! {"
         Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
         target = name(&config.target)?,
     };
-    Ok(match config.instructions.trim() {
-        "" => template,
-        instructions => formatdoc! {"
-            {template}
+    let instructions = config.instructions.trim();
+    if !instructions.is_empty() {
+        system.push_str("
 
-            {instructions}",
-            template = template,
-            instructions = instructions,
-        },
-    })
+");
+        system.push_str(instructions);
+    }
+    // After koharu-context by ofekn1, whose Send gives the model the series'
+    // names and terms with the English chosen for each.
+    if !glossary.is_empty() {
+        system.push_str("
+
+Always translate these names and terms as given:");
+        for entry in glossary {
+            system.push_str(&format!("
+- {} → {}", entry.source.trim(), entry.target.trim()));
+            if !entry.note.trim().is_empty() {
+                system.push_str(&format!(" ({})", entry.note.trim()));
+            }
+        }
+    }
+    Ok(system)
 }
 
 fn target<'de, D: Deserializer<'de>>(deserializer: D) -> Result<LanguageIdentifier, D::Error> {
@@ -113,6 +125,8 @@ struct Page {
     texts: Vec<String>,
     image: Option<String>,
     history: Vec<Exchange>,
+    /// The project's glossary entries its texts have.
+    glossary: Vec<GlossaryEntry>,
 }
 
 pub(crate) async fn translate(
@@ -149,7 +163,7 @@ pub(crate) async fn translate(
             conversation.hosted(&translator).await?
         }
     };
-    let system = system(&translator)?;
+    let system = system(&translator, &page.glossary)?;
     let turn = Turn::new(
         system,
         target_lang(&translator.target),
@@ -211,11 +225,22 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
         })
         .filter(|(_, text)| !text.trim().is_empty())
         .unzip();
+    let glossary = project
+        .meta()
+        .glossary
+        .iter()
+        .filter(|entry| {
+            let source = entry.source.trim();
+            !source.is_empty() && texts.iter().any(|text| text.contains(source))
+        })
+        .cloned()
+        .collect();
     Ok((!texts.is_empty()).then(|| Page {
         blocks,
         texts,
         image,
         history: conversation::history(&project, member.page, target),
+        glossary,
     }))
 }
 
@@ -428,7 +453,7 @@ mod tests {
 
     #[test]
     fn instructions_follow_the_whole_template() {
-        let template = system(&TranslatorConfig::default()).expect("English names it");
+        let template = system(&TranslatorConfig::default(), &[]).expect("English names it");
         let config = TranslatorConfig {
             instructions: indoc! {"
 
@@ -441,7 +466,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            system(&config).expect("English names it"),
+            system(&config, &[]).expect("English names it"),
             formatdoc! {"
                 {template}
 
@@ -450,6 +475,25 @@ mod tests {
                 敬称は残す。",
                 template = template,
             }
+        );
+    }
+
+    #[test]
+    fn glossary_entries_follow_the_instructions() {
+        let template = system(&TranslatorConfig::default(), &[]).expect("English names it");
+        let glossary = [GlossaryEntry {
+            source: "シャーレ".to_owned(),
+            target: "Schale".to_owned(),
+            note: "an office".to_owned(),
+        }];
+        assert_eq!(
+            system(&TranslatorConfig::default(), &glossary).expect("English names it"),
+            format!(
+                "{template}
+
+Always translate these names and terms as given:
+- シャーレ → Schale (an office)"
+            )
         );
     }
 }

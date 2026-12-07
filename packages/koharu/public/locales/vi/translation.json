@@ -183,6 +183,17 @@
     "title": "Thư viện truyện",
     "yourSeries": "Truyện của bạn"
   },
+  "glossary": {
+    "add": "Thêm mục",
+    "description": "Tên và thuật ngữ cùng bản dịch luôn dùng cho chúng. Khi dịch, mô hình nhận những mục có trong trang.",
+    "empty": "Chưa có mục nào.",
+    "note": "Ghi chú",
+    "remove": "Xóa mục",
+    "save": "Lưu",
+    "source": "Nguyên văn",
+    "target": "Bản dịch",
+    "title": "Bảng thuật ngữ"
+  },
   "history": {
     "close": "Đóng lịch sử",
     "opened": "Đã mở",
@@ -207,6 +218,7 @@
       "recognize": "Nhận dạng chữ (OCR)",
       "resize": "Đổi kích thước",
       "rotate": "Xoay",
+      "set_glossary": "Sửa bảng thuật ngữ",
       "set_locked": "Khóa hoặc mở khóa",
       "set_source_text": "Sửa văn bản gốc",
       "set_style": "Đổi kiểu chữ",
@@ -382,6 +394,7 @@
     "file": "Tệp",
     "fit": "Vừa cửa sổ",
     "github": "GitHub",
+    "glossary": "Bảng thuật ngữ",
     "grid": "Lưới",
     "help": "Trợ giúp",
     "history": "Lịch sử",

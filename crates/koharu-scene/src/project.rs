@@ -42,6 +42,26 @@ pub struct Meta {
     #[serde(default)]
     #[specta(type = BTreeMap<Kernel, BTreeMap<String, Face>>)]
     pub styles: OrdMap<Kernel, OrdMap<Script, Face>>,
+    /// Names and terms with the translation each always takes, which the
+    /// translation stage gives the model on a page that has them. Left out
+    /// when empty, so a project without one stays as upstream writes it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub glossary: Vec<GlossaryEntry>,
+}
+
+/// A name or term and its fixed translation, as koharu-context's series
+/// glossary, Characters & Terms, by ofekn1 keeps them
+/// (https://github.com/ofekn1/koharu-context, `crates/cfmt/src/series.rs`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
+#[serde(deny_unknown_fields)]
+pub struct GlossaryEntry {
+    /// As the source text writes it.
+    pub source: String,
+    /// As the translation writes it.
+    pub target: String,
+    /// What the model should know about it, such as who a name is.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// A page: its size, the scan under it, and its layers with everything

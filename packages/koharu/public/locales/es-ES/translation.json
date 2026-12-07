@@ -183,6 +183,17 @@
     "title": "Galería",
     "yourSeries": "Tus series"
   },
+  "glossary": {
+    "add": "Añadir entrada",
+    "description": "Nombres y términos con la traducción que siempre llevan. La traducción da al modelo los que aparecen en la página.",
+    "empty": "Aún no hay entradas.",
+    "note": "Nota",
+    "remove": "Quitar entrada",
+    "save": "Guardar",
+    "source": "Original",
+    "target": "Traducción",
+    "title": "Glosario"
+  },
   "history": {
     "close": "Cerrar historia",
     "opened": "Al abrir",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "Cambiar tamaño",
       "rotate": "Rotar",
+      "set_glossary": "Editar glosario",
       "set_locked": "Bloquear o desbloquear",
       "set_source_text": "Editar texto original",
       "set_style": "Cambiar estilo de texto",
@@ -382,6 +394,7 @@
     "file": "Archivo",
     "fit": "Ajustar a la ventana",
     "github": "GitHub",
+    "glossary": "Glosario",
     "grid": "Cuadrícula",
     "help": "Ayuda",
     "history": "Historia",

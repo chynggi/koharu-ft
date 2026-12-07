@@ -1,0 +1,19 @@
+koharu-ft
+
+A fork of Koharu (https://github.com/koharu-rs/koharu), Copyright (c)
+2025-2026 Mayo Takanashi and Koharu contributors, licensed under MIT OR
+Apache-2.0.
+
+
+Features after koharu-context
+-----------------------------
+
+These features follow koharu-context (https://github.com/ofekn1/koharu-context)
+by ofekn1, a Koharu fork licensed under MIT OR Apache-2.0, and were written
+again for this fork's code:
+
+- The project glossary (File > Glossary), after its series glossary,
+  Characters & Terms: names and terms with fixed translations that the
+  translation stage gives the model on the pages that contain them.
+- A ComicInfo.xml inside an exported CBZ, after its chapter export.
+- Page Up and Page Down turning the page in the editor.

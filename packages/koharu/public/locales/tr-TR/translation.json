@@ -183,6 +183,17 @@
     "title": "Galeri",
     "yourSeries": "Serileriniz"
   },
+  "glossary": {
+    "add": "Girdi ekle",
+    "description": "Her zaman aynı çeviriyi alan adlar ve terimler. Çeviri, sayfada geçenleri modele verir.",
+    "empty": "Henüz girdi yok.",
+    "note": "Not",
+    "remove": "Girdiyi kaldır",
+    "save": "Kaydet",
+    "source": "Kaynak",
+    "target": "Çeviri",
+    "title": "Sözlük"
+  },
   "history": {
     "close": "Geçmişi kapat",
     "opened": "Açıldığında",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "Yeniden boyutlandır",
       "rotate": "Döndür",
+      "set_glossary": "Sözlüğü düzenle",
       "set_locked": "Kilitle veya kilidi aç",
       "set_source_text": "Kaynak metni düzenle",
       "set_style": "Metin stilini değiştir",
@@ -382,6 +394,7 @@
     "file": "Dosya",
     "fit": "Pencereye Sığdır",
     "github": "GitHub",
+    "glossary": "Sözlük",
     "grid": "Izgara",
     "help": "Yardım",
     "history": "Geçmiş",

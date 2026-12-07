@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { AboutDialog } from '@/components/app/AboutDialog'
 import { AdjustDialog, type Adjustment } from '@/components/app/AdjustDialog'
 import { ExportDialog } from '@/components/app/ExportDialog'
+import { GlossaryDialog } from '@/components/app/GlossaryDialog'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
@@ -54,6 +55,7 @@ export function TitleBar() {
   const { t } = useTranslation()
   const [aboutOpen, setAboutOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [adjusting, setAdjusting] = useState<Adjustment | null>(null)
   const macOS = useMacOS()
   const project = useProject().data
@@ -241,6 +243,9 @@ export function TitleBar() {
                 }
               >
                 {t('menu.saveDefaultStyles')}
+              </MenubarItem>
+              <MenubarItem disabled={!project} onClick={() => setGlossaryOpen(true)}>
+                {t('menu.glossary')}…
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem disabled={!project} onClick={() => send(commands.close)}>
@@ -471,6 +476,7 @@ export function TitleBar() {
         {!macOS && <WindowControls />}
       </header>
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
+      <GlossaryDialog open={glossaryOpen} onOpenChange={setGlossaryOpen} />
       <AdjustDialog adjustment={adjusting} layers={pictures} onClose={() => setAdjusting(null)} />
       <ExportDialog
         open={exportOpen}

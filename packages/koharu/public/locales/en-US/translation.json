@@ -183,6 +183,17 @@
     "title": "Gallery",
     "yourSeries": "Your series"
   },
+  "glossary": {
+    "add": "Add entry",
+    "description": "Names and terms with the translation each always takes. Translation gives the model the ones a page has.",
+    "empty": "No entries yet.",
+    "note": "Note",
+    "remove": "Remove entry",
+    "save": "Save",
+    "source": "Source",
+    "target": "Translation",
+    "title": "Glossary"
+  },
   "history": {
     "close": "Close history",
     "opened": "Opened",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "Resize",
       "rotate": "Rotate",
+      "set_glossary": "Edit glossary",
       "set_locked": "Lock or unlock",
       "set_source_text": "Edit source text",
       "set_style": "Change type",
@@ -382,6 +394,7 @@
     "file": "File",
     "fit": "Fit Window",
     "github": "GitHub",
+    "glossary": "Glossary",
     "grid": "Grid",
     "help": "Help",
     "history": "History",

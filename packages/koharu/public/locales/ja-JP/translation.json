@@ -183,6 +183,17 @@
     "title": "ギャラリー",
     "yourSeries": "あなたのシリーズ"
   },
+  "glossary": {
+    "add": "項目を追加",
+    "description": "名前や用語ごとに、常に使う訳語です。翻訳では、ページに出てくる項目をモデルに伝えます。",
+    "empty": "まだ項目がありません。",
+    "note": "メモ",
+    "remove": "項目を削除",
+    "save": "保存",
+    "source": "原文",
+    "target": "訳語",
+    "title": "用語集"
+  },
   "history": {
     "close": "ヒストリーを閉じる",
     "opened": "開いた状態",
@@ -207,6 +218,7 @@
       "recognize": "OCR",
       "resize": "サイズ変更",
       "rotate": "回転",
+      "set_glossary": "用語集を編集",
       "set_locked": "ロック/ロック解除",
       "set_source_text": "原文を編集",
       "set_style": "書式を変更",
@@ -382,6 +394,7 @@
     "file": "ファイル",
     "fit": "ウィンドウに合わせる",
     "github": "GitHub",
+    "glossary": "用語集",
     "grid": "グリッド",
     "help": "ヘルプ",
     "history": "ヒストリー",
