@@ -486,6 +486,20 @@ export type Frame =
       }
     } & { box?: never })
 
+/**
+ *  A name or term and its fixed translation, as koharu-context's series
+ *  glossary, Characters & Terms, by ofekn1 keeps them
+ *  (https://github.com/ofekn1/koharu-context, `crates/cfmt/src/series.rs`).
+ */
+export type GlossaryEntry = {
+  /**  As the source text writes it. */
+  source: string
+  /**  As the translation writes it. */
+  target: string
+  /**  What the model should know about it, such as who a name is. */
+  note?: string
+}
+
 export type Gradient = {
   kind: GradientKind
   stops: GradientStop[]
@@ -774,6 +788,12 @@ export type MaskMode = 'add' | 'subtract' | 'intersect'
 export type Meta = {
   /**  The faces it sets in place of Preferences', by kernel, then script. */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**
+   *  Names and terms with the translation each always takes, which the
+   *  translation stage gives the model on a page that has them. Left out
+   *  when empty, so a project without one stays as upstream writes it.
+   */
+  glossary?: GlossaryEntry[]
 }
 
 /**  A model the translator or the agent can use, as rig's catalog describes it. */
@@ -948,7 +968,9 @@ export type Op =
    *  Patch (RFC 7396), as `update_layer` changes a layer, such as
    *  `{"styles": {"rounded": {"Latn": {"italic": true}}}}` for the face a
    *  kernel's style has in a script, an ISO 15924 code, which every text of
-   *  that style takes; `null` in its place clears it.
+   *  that style takes; `null` in its place clears it. `{"glossary": [...]}`
+   *  replaces the glossary whole, each entry a `source`, its `target`, and
+   *  an optional `note`.
    */
   | { op: 'update_meta'; patch: Value }
 
