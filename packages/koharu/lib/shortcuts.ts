@@ -6,9 +6,10 @@ import { commands, type Tool } from '@koharu/ipc/protocol'
 
 /** The editor's commands with a key, Photoshop's to begin with, which Settings → Keyboard changes.
  * A hotkey is react-hotkeys-hook's: `mod` is ⌘ on macOS and Ctrl elsewhere, a lowercase letter is
- * the one its key types in the user's layout, and any other key is named by its
- * `KeyboardEvent.code`: a digit is its key's wherever the layout puts it, as Ctrl+0 is on AZERTY's
- * unshifted 0, and a US punctuation key is the key standing for it (see `useKeyboard`). */
+ * the one its key types in the user's layout, or on a US layout where that types no Latin letter,
+ * such as Russian, and any other key is named by its `KeyboardEvent.code`: a digit is its key's
+ * wherever the layout puts it, as Ctrl+0 is on AZERTY's unshifted 0, and a US punctuation key is
+ * the key standing for it (see `useKeyboard`). */
 export const commandKeys = {
   undo: 'mod+z',
   redo: 'mod+shift+z',
@@ -43,12 +44,28 @@ export const commandKeys = {
   /** Photoshop's Bold and Italic, which fake what the font lacks. */
   bold: 'mod+shift+b',
   italic: 'mod+shift+i',
+  /** Photoshop's type size a unit up and down, its > and <. */
+  biggerType: 'mod+shift+Period',
+  smallerType: 'mod+shift+Comma',
+  /** Photoshop's paragraph alignment, its L, C, and R, top, middle, and bottom in a column. */
+  alignStart: 'mod+shift+l',
+  alignCenter: 'mod+shift+c',
+  alignEnd: 'mod+shift+r',
+  /** Photoshop's leading a step tighter and looser, its Alt+↑ and Alt+↓. */
+  tighterLeading: 'alt+ArrowUp',
+  looserLeading: 'alt+ArrowDown',
+  /** Photoshop's tracking a step tighter and looser, its Alt+← and Alt+→. */
+  tighterTracking: 'alt+ArrowLeft',
+  looserTracking: 'alt+ArrowRight',
+  /** Photoshop's [ and ], the brush a step smaller and larger. */
+  smallerBrush: 'BracketLeft',
+  biggerBrush: 'BracketRight',
 } as const
 
 /** Each tool's key, Photoshop's for its counterpart: the Move tool's V, the Direct Selection
  * tool's A, the Magic Wand's W, the Type tool's T, the shapes' U, the Frame tool's K, the Brush's
  * B, the Eraser's E, the Paint Bucket's G, the Eyedropper's I, the Remove tool's J, the Clone
- * Stamp's S, and the Hand's H. A shared key cycles its tools. */
+ * Stamp's S, the Hand's H, and Rotate View's R. A shared key cycles its tools. */
 export const toolKeys: Record<Tool, string> = {
   select: 'v',
   direct_select: 'a',
@@ -66,6 +83,7 @@ export const toolKeys: Record<Tool, string> = {
   remove: 'j',
   clone_stamp: 's',
   pan: 'h',
+  rotate: 'r',
 }
 
 export type Command = keyof typeof commandKeys
@@ -200,7 +218,8 @@ export function useKeyboard() {
 }
 
 /** Runs `callback` with whichever of `shortcuts` is pressed, as `useHotkeys` with `options`: a
- * letter matches what its key types, and any other key the key standing for it. */
+ * letter matches what its key types, or its key on a US layout where that types no Latin letter,
+ * and any other key the key standing for it. */
 export function useShortcut<S extends Shortcut>(
   shortcuts: S | readonly S[],
   callback: (shortcut: S) => void,
@@ -223,10 +242,19 @@ export function useShortcut<S extends Shortcut>(
       if (pressed) callback(pressed.shortcut)
     }
   // Tools that share a key bind it once, so one press runs `callback` once.
-  useHotkeys([...new Set(letters.map(({ hotkey }) => hotkey))], run(letters), {
+  const letterKeys = [...new Set(letters.map(({ hotkey }) => hotkey))]
+  useHotkeys(letterKeys, run(letters), {
     ...options,
     useKey: true,
     enabled: enabled && letters.length > 0,
+  })
+  // On a layout whose key types no Latin letter, such as Russian, a letter is its key's on a US
+  // layout, as Windows takes a shortcut by its virtual key there, and as typing on the canvas does.
+  useHotkeys(letterKeys, run(letters), {
+    ...options,
+    enabled: enabled && letters.length > 0,
+    ignoreEventWhen: (event) =>
+      /^[\x20-\x7e]*$/.test(event.key) || (options.ignoreEventWhen?.(event) ?? false),
   })
   useHotkeys([...new Set(others.map(({ hotkey }) => hotkey))], run(others), {
     ...options,

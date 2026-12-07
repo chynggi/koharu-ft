@@ -51,6 +51,8 @@ pub struct TextRun {
     pub stroke_position: koharu_scene::StrokePosition,
     pub stroke_join: koharu_scene::StrokeJoin,
     pub outer_stroke: Option<(Color, f32)>,
+    /// The space after each character, in thousandths of an em.
+    pub tracking: f32,
 }
 
 /// What laying out a text resolved, for the inspector and PSD export.

@@ -201,6 +201,8 @@ pub async fn export(
     else {
         return Ok(());
     };
+    // What's being typed is exported too.
+    app.screen.finish_typing(Arc::clone(&app)).await;
     let stop = start();
     let app = Arc::clone(&app);
     let going = Arc::clone(&stop);

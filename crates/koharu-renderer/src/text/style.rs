@@ -50,6 +50,8 @@ pub(super) struct Span {
     pub outer_stroke: Option<(Color, f32)>,
     /// How it stands in a column.
     pub orientation: Orientation,
+    /// The space after each character, in thousandths of an em.
+    pub tracking: f32,
 }
 
 impl Styled {
@@ -96,6 +98,7 @@ impl Styled {
                     _ => None,
                 },
                 orientation: style.orientation.unwrap_or_default(),
+                tracking: style.tracking.unwrap_or_default() as f32,
             });
         }
         let mut styled = Self {

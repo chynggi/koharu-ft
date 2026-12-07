@@ -4,12 +4,12 @@
 //! scene's own `Frame`. A move and a resize snap to the grid, and Shift
 //! turns in steps.
 
-use std::f64::consts::PI;
+use std::f64::consts::FRAC_PI_8;
 
 use cursor_icon::CursorIcon;
 use koharu_renderer::Frame;
 use koharu_scene::{
-    Bounds, Content, Edit, Frame as TextFrame, LayerId, Op, Path, Projection, Ref, Text,
+    Bounds, Content, Edit, Frame as TextFrame, LayerId, Op, Path, Projection, Ref, Text, Uuid,
 };
 use kurbo::{Affine, BezPath, Point, Rect, Shape as _, Vec2};
 use serde_json::{Value, json};
@@ -20,21 +20,17 @@ use crate::{
     draw::overlay::Overlay,
     gesture::Context,
     snapshot::Snapshot,
-    tools::command,
+    tools::{TURN, command},
     view::Sample,
 };
 
 /// The shortest side a resize leaves, in a layer's own units: a page pixel
 /// for every layer the canvas resizes but a scaled image.
-const MINIMUM: f64 = 1.0;
+pub(crate) const MINIMUM: f64 = 1.0;
 
 /// How near a gridline a drag snaps to it, in device-independent pixels, as
 /// Photoshop snaps within 8 pixels.
 const SNAP: f64 = 8.0;
-
-/// The angle Shift turns a layer in, as it holds Photoshop's Free Transform
-/// to 15° steps.
-const TURN: f64 = PI / 12.0;
 
 /// What a drag on selected layers does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,6 +101,9 @@ pub(crate) struct Transform {
     lifted: Vec<LayerId>,
     under: Option<Frame>,
     drawn: Vec<(usize, Frame)>,
+    /// Whether the move copies its layers, as Alt held at its press does
+    /// with Photoshop's Move tool: the originals stay where they are.
+    copies: bool,
 }
 
 impl Transform {
@@ -149,6 +148,16 @@ impl Transform {
             lifted,
             under,
             drawn,
+            copies: false,
+        }
+    }
+
+    /// The move as a copy, which leaves the originals on the page.
+    pub fn copying(self) -> Self {
+        Self {
+            copies: true,
+            under: None,
+            ..self
         }
     }
 
@@ -211,11 +220,17 @@ impl Transform {
     }
 
     pub fn cursor(&self) -> CursorIcon {
-        self.mode.cursor()
+        match self.copies {
+            true => CursorIcon::Copy,
+            false => self.mode.cursor(),
+        }
     }
 
     /// The edit the drag leaves, if it changed anything.
     pub fn finish(self, cx: &Context) -> Vec<Effect> {
+        if self.copies {
+            return self.copied();
+        }
         let ops: Vec<Op> = match self.mode {
             Mode::Resize(handle) => self
                 .controls
@@ -243,6 +258,35 @@ impl Transform {
             label: self.mode.label().to_owned(),
             ops,
         })]
+    }
+
+    /// The edit a copying move leaves: each layer duplicated above itself and
+    /// the copy carried where the drag went, the copies selected, as
+    /// Photoshop's Move tool leaves them; nothing for a click.
+    fn copied(&self) -> Vec<Effect> {
+        if self.current == self.start {
+            return Vec::new();
+        }
+        let mut ops = Vec::new();
+        let mut copies = Vec::new();
+        for control in &self.controls {
+            let mut copy = control.clone();
+            copy.layer = LayerId(Uuid::now_v7());
+            ops.push(Op::DuplicateLayer {
+                layer: Ref::from(control.layer),
+                id: Some(Ref::from(copy.layer)),
+                index: None,
+            });
+            ops.push(transformed(&copy, self.by(control)));
+            copies.push(copy.layer);
+        }
+        vec![
+            Effect::Edit(Edit {
+                label: "duplicate_layers".to_owned(),
+                ops,
+            }),
+            Effect::Selection(copies),
+        ]
     }
 
     /// The controls, where the drag puts them.
@@ -319,9 +363,13 @@ impl Snap {
 }
 
 /// Where a move of `bounds` pressed at `start` takes `sample`'s page point:
-/// the moved bounds' nearest side or middle on each axis on the grid's lines
-/// while it snaps.
+/// along the nearest axis or diagonal while Shift is held, as Photoshop's
+/// moves keep to 45° steps; otherwise the moved bounds' nearest side or
+/// middle on each axis on the grid's lines while it snaps.
 pub(crate) fn carried(cx: &Context, bounds: Rect, start: Point, sample: &Sample) -> Point {
+    if sample.modifiers.shift() {
+        return start + stepped(sample.page - start);
+    }
     let Some(snap) = Snap::of(cx, sample) else {
         return sample.page;
     };
@@ -332,6 +380,21 @@ pub(crate) fn carried(cx: &Context, bounds: Rect, start: Point, sample: &Sample)
             snap.by(&[moved.x0, x, moved.x1]),
             snap.by(&[moved.y0, y, moved.y1]),
         )
+}
+
+/// `by` along the nearest of the axes and the diagonals: an axis within
+/// 22.5° of it, a diagonal otherwise, half its two sides along each.
+fn stepped(by: Vec2) -> Vec2 {
+    let (across, down) = (by.x.abs(), by.y.abs());
+    let tan = FRAC_PI_8.tan();
+    if down <= across * tan {
+        Vec2::new(by.x, 0.0)
+    } else if across <= down * tan {
+        Vec2::new(0.0, by.y)
+    } else {
+        let along = (across + down) / 2.0;
+        Vec2::new(along.copysign(by.x), along.copysign(by.y))
+    }
 }
 
 /// `sample`'s page point, on the grid's nearest lines while it snaps.

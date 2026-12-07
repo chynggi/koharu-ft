@@ -15,6 +15,7 @@ import { ExportDialog } from '@/components/app/ExportDialog'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
+import { removableLayers } from '@/lib/document'
 import {
   send,
   useImportPages,
@@ -281,7 +282,9 @@ export function TitleBar() {
                 <KeyShortcut shortcut='selectAll' />
               </MenubarItem>
               <MenubarItem
-                disabled={!editing || selectedLayers.length === 0}
+                disabled={
+                  !editing || removableLayers(page?.layers ?? [], selectedLayers).length === 0
+                }
                 variant='destructive'
                 onClick={() => send(deleteSelection, selectedLayers, page?.layers ?? [])}
               >

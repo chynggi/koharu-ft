@@ -53,6 +53,7 @@ impl Mark {
                     stroke_join: base.stroke_join,
                     outer_stroke: base.outer_stroke,
                     orientation: Set::Mixed,
+                    tracking: 0.0,
                 }],
                 text,
                 vertical: false,

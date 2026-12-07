@@ -94,7 +94,7 @@ pub(crate) fn draw(
                 // before this transform (`glyph_transform * FLIP_Y` in glifo
                 // 0.5's `glyph.rs`).
                 None => {
-                    drawing.glyphs(font, run.size, glyphs.turn(), stroke, inset, &glyphs.glyphs)?
+                    drawing.glyphs(font, run.size, glyphs.turn(), stroke, inset, &glyphs.glyphs)
                 }
                 Some(tolerance) => {
                     let (fills, strokes) =
@@ -312,6 +312,13 @@ mod tests {
         let text = Text {
             content: "L".into(),
             direction: koharu_scene::Direction::Vertical,
+            style: TextStyle {
+                chars: CharStyle {
+                    orientation: Some(koharu_scene::Orientation::Sideways),
+                    ..CharStyle::default()
+                },
+                ..TextStyle::default()
+            },
             ..Text::default()
         };
         let layout = crate::text::layout(&text, |_, _| Ok(vec![font.clone()]))?.expect("a layout");

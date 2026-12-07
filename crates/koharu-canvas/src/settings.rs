@@ -35,6 +35,8 @@ pub enum Tool {
     /// Alt-click set.
     CloneStamp,
     Pan,
+    /// Photoshop's Rotate View: turns the view, not the page.
+    Rotate,
 }
 
 impl Tool {
@@ -60,7 +62,7 @@ impl Tool {
             | Self::MagicWand
             | Self::Block
             | Self::ColorPicker => Some(CursorIcon::Crosshair),
-            Self::Pan => Some(CursorIcon::Grab),
+            Self::Pan | Self::Rotate => Some(CursorIcon::Grab),
         }
     }
 }
