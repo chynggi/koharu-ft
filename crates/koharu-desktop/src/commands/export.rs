@@ -425,6 +425,9 @@ impl Job<'_> {
         let mut pdf_document = pdf_path.is_some().then(Document::new);
         let total = u32::try_from(runs.iter().map(|run| run.pages.len()).sum::<usize>())
             .unwrap_or(u32::MAX);
+        // A strip is a webtoon's, which reads down, not right to left.
+        let strips = runs.iter().any(|run| run.pages.len() > 1);
+        let mut entries = 0usize;
         let mut completed = 0u32;
         (self.on_progress)(ExportProgress { completed, total });
         let renderer = self.renderer.passing();
@@ -485,6 +488,7 @@ impl Job<'_> {
                             options,
                         )?;
                         archive.write_all(&encoded)?;
+                        entries += 1;
                     }
                 }
                 if let Some(pdf) = &mut pdf_document {
@@ -514,7 +518,9 @@ impl Job<'_> {
                 completed.saturating_add(u32::try_from(run.pages.len()).unwrap_or(u32::MAX));
             (self.on_progress)(ExportProgress { completed, total });
         }
-        if let (Some(archive), Some(path)) = (archive, &archive_path) {
+        if let (Some(mut archive), Some(path)) = (archive, &archive_path) {
+            archive.start_file("ComicInfo.xml", ::zip::write::SimpleFileOptions::default())?;
+            archive.write_all(comic_info(name.trim(), entries, strips).as_bytes())?;
             archive.finish()?;
             written.push(relative(path));
         }
@@ -524,6 +530,34 @@ impl Job<'_> {
         }
         Ok(written)
     }
+}
+
+/// The ComicInfo.xml a CBZ carries, the Anansi Project's schema v2.0, which
+/// readers such as Komga and Kavita read: the project's name as its series,
+/// its page count, and manga's right-to-left reading unless it holds a
+/// webtoon's strip. After koharu-context's `comic_info` by ofekn1
+/// (https://github.com/ofekn1/koharu-context, `crates/cfmt/src/export.rs`).
+fn comic_info(name: &str, pages: usize, strips: bool) -> String {
+    let escape = |text: &str| {
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ComicInfo \
+         xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" \
+         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n",
+    );
+    if !name.is_empty() {
+        xml.push_str(&format!("  <Series>{}</Series>\n", escape(name)));
+    }
+    xml.push_str(&format!("  <PageCount>{pages}</PageCount>\n"));
+    if !strips {
+        xml.push_str("  <Manga>YesAndRightToLeft</Manga>\n");
+    }
+    xml.push_str("</ComicInfo>\n");
+    xml
 }
 
 /// Pages that go out as one image: a page, or a run of the pages a long strip
