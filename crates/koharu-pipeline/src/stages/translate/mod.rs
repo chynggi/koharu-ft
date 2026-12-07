@@ -89,20 +89,16 @@ fn system(config: &TranslatorConfig, glossary: &[GlossaryEntry]) -> Result<Strin
     };
     let instructions = config.instructions.trim();
     if !instructions.is_empty() {
-        system.push_str("
-
-");
+        system.push_str("\n\n");
         system.push_str(instructions);
     }
     // After koharu-context by ofekn1, whose Send gives the model the series'
     // names and terms with the English chosen for each.
     if !glossary.is_empty() {
-        system.push_str("
-
-Always translate these names and terms as given:");
+        system.push_str("\n\nAlways translate these names and terms as given:");
         for entry in glossary {
-            system.push_str(&format!("
-- {} → {}", entry.source.trim(), entry.target.trim()));
+            let (source, target) = (entry.source.trim(), entry.target.trim());
+            system.push_str(&format!("\n- {source} → {target}"));
             if !entry.note.trim().is_empty() {
                 system.push_str(&format!(" ({})", entry.note.trim()));
             }
@@ -489,10 +485,8 @@ mod tests {
         assert_eq!(
             system(&TranslatorConfig::default(), &glossary).expect("English names it"),
             format!(
-                "{template}
-
-Always translate these names and terms as given:
-- シャーレ → Schale (an office)"
+                "{template}\n\nAlways translate these names and terms as given:\n- シャーレ → \
+                 Schale (an office)"
             )
         );
     }
