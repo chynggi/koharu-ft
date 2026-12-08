@@ -14,6 +14,7 @@ import { StatusBar } from '@/components/editor/StatusBar'
 import { ToolBar } from '@/components/editor/ToolBar'
 import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
+import { allLayers } from '@/lib/document'
 import { send, usePage, usePaste, useProject } from '@/lib/queries'
 import { copiedLayers, deleteSelection, duplicateLayers } from '@/lib/scene'
 import { pressesSpace, toolKeys, useKeyboard, useShortcut } from '@/lib/shortcuts'
@@ -210,11 +211,7 @@ export function CanvasWorkspace() {
   useShortcut('undo', () => send(commands.undo), command)
   useShortcut('redo', () => send(commands.redo), command)
   useShortcut('paste', () => paste.run(), command)
-  useShortcut(
-    'selectAll',
-    () => page && selectLayers(page.layers.map((layer) => layer.id)),
-    command,
-  )
+  useShortcut('selectAll', () => page && selectLayers(allLayers(page.layers)), command)
   const copiable = page ? copiedLayers(selectedLayers, page.layers) : []
   // A copy, a paste, or a duplicate keeps its key from the webview only when it acts.
   useShortcut(

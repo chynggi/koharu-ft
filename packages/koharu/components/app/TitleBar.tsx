@@ -16,7 +16,7 @@ import { GlossaryDialog } from '@/components/app/GlossaryDialog'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
-import { removableLayers } from '@/lib/document'
+import { allLayers, removableLayers } from '@/lib/document'
 import {
   send,
   useImportPages,
@@ -281,7 +281,7 @@ export function TitleBar() {
               <MenubarSeparator />
               <MenubarItem
                 disabled={!editing || !page}
-                onClick={() => selectLayers(page?.layers.map((layer) => layer.id) ?? [])}
+                onClick={() => selectLayers(allLayers(page?.layers ?? []))}
               >
                 {t('menu.selectAllLayers')}
                 <KeyShortcut shortcut='selectAll' />

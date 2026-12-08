@@ -572,7 +572,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot 0.12.5",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "x11rb 0.13.2",
 ]
 
@@ -1038,7 +1038,7 @@ dependencies = [
  "regex",
  "rustc-hash 2.1.3",
  "shlex",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1833,7 +1833,7 @@ version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2098,6 +2098,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-psd"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=f116cce875594b8012b772b1a9d0f1854973da2e#f116cce875594b8012b772b1a9d0f1854973da2e"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "rayon",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "crash-context"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2283,7 +2294,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2910,7 +2921,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3692,7 +3703,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5556,7 +5567,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "koharu"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "clap",
  "indoc",
@@ -5580,7 +5591,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-agent"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5614,7 +5625,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-bindgen"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "bindgen",
  "fs-err",
@@ -5626,7 +5637,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-canvas"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5657,7 +5668,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-config"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "age",
  "atomicwrites",
@@ -5679,7 +5690,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-desktop"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "alphanumeric-sort",
  "anyhow",
@@ -5755,7 +5766,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "image",
  "koharu-diffusion-sys",
@@ -5766,7 +5777,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion-sys"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5798,7 +5809,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-leptonica"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "image",
  "thiserror 2.0.21",
@@ -5806,7 +5817,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "encoding_rs",
  "enumflags2",
@@ -5822,7 +5833,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama-sys"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5830,7 +5841,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llm"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -5848,6 +5859,7 @@ dependencies = [
  "llguidance",
  "minijinja",
  "minijinja-contrib",
+ "num_cpus",
  "oauth2",
  "reqwest",
  "rig-agent",
@@ -5868,7 +5880,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-ml"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -5898,7 +5910,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-pipeline"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -5943,15 +5955,15 @@ dependencies = [
 
 [[package]]
 name = "koharu-psd"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
+ "craft-psd",
  "fs-err",
  "image",
  "koharu-renderer",
  "koharu-scene",
  "kurbo",
- "photocraft-psd",
  "schemars 1.2.3",
  "serde",
  "serde_json",
@@ -5962,7 +5974,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-renderer"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "fontique",
@@ -6005,7 +6017,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-runtime"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -6036,7 +6048,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-scene"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "blake3",
  "color",
@@ -6072,7 +6084,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-sentry"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "sentry",
  "serde",
@@ -6083,7 +6095,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-server"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -6102,7 +6114,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "fs-err",
  "half",
@@ -6116,7 +6128,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch-sys"
-version = "0.117.0-ft.1"
+version = "0.117.1-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -7225,6 +7237,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "num_cpus"
+version = "1.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "91df4bbde75afed763b708b7eee1e8e7651e02d97f6d5dd763e89367e957b23b"
+dependencies = [
+ "hermit-abi",
+ "libc",
+]
+
+[[package]]
 name = "num_enum"
 version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8216,16 +8238,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "photocraft-psd"
-version = "0.20.1"
-source = "git+https://github.com/storytold/photocraft?rev=d6b97e5b4b1d9a03c3ef9b904dd5de864f5e8aa8#d6b97e5b4b1d9a03c3ef9b904dd5de864f5e8aa8"
-dependencies = [
- "encoding_rs",
- "flate2",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "pic-scale"
 version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8690,7 +8702,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9341,9 +9353,9 @@ dependencies = [
 
 [[package]]
 name = "rig-memory"
-version = "0.47.1"
+version = "0.47.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a29509f0a89f4f865ecaee6296c8ff48fc39ff23ad0769515f95ea65ca0bb7e"
+checksum = "0fc67ce4d91d7fd947fc4bb4f81ea9d0ca5161cc93451c598d256913746a9173"
 dependencies = [
  "base64 0.23.1",
  "memchr",
@@ -9355,9 +9367,9 @@ dependencies = [
 
 [[package]]
 name = "rig-reqwest"
-version = "0.47.1"
+version = "0.47.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aac938aaebb4c0ab051444da7846c128fec2648c82826dd938ee2af02fbc1963"
+checksum = "696257bfd164df114a08bb023be5702a40afbd84d7bf22acfd9901e53855f503"
 dependencies = [
  "bytes",
  "futures",
@@ -9565,7 +9577,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9624,7 +9636,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10958,7 +10970,7 @@ checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 [[package]]
 name = "tauri"
 version = "3.0.0-alpha.6"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "anyhow",
  "bytes",
@@ -11005,7 +11017,7 @@ dependencies = [
 [[package]]
 name = "tauri-build"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "anyhow",
  "cargo_toml",
@@ -11024,7 +11036,7 @@ dependencies = [
 [[package]]
 name = "tauri-codegen"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "base64 0.23.1",
  "brotli 9.1.1",
@@ -11047,7 +11059,7 @@ dependencies = [
 [[package]]
 name = "tauri-macros"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -11060,7 +11072,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "anyhow",
  "glob",
@@ -11187,7 +11199,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime"
 version = "3.0.0-alpha.5"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "cookie",
  "dpi",
@@ -11207,7 +11219,7 @@ dependencies = [
 [[package]]
 name = "tauri-runtime-cef"
 version = "3.0.0-alpha.7"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "base64 0.22.1",
  "cef",
@@ -11243,7 +11255,7 @@ dependencies = [
 [[package]]
 name = "tauri-utils"
 version = "3.0.0-alpha.4"
-source = "git+https://github.com/mayocream/tauri?rev=79ee91bce469ef59eb177778353dbed36a53a340#79ee91bce469ef59eb177778353dbed36a53a340"
+source = "git+https://github.com/mayocream/tauri?rev=bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08#bb70d3a5c6a60e0a6de3a248e5fc047d4c46ac08"
 dependencies = [
  "anyhow",
  "brotli 9.1.1",
@@ -11363,10 +11375,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -12979,7 +12991,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

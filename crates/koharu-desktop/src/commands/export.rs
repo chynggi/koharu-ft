@@ -124,6 +124,11 @@ impl ImageFormat {
                     image.write_with_encoder(encoder)?
                 }
             }
+            // A page with no transparency needs no white under it.
+            Self::Jpeg { quality } if image.pixels().all(|pixel| pixel[3] == u8::MAX) => {
+                opaque(image)
+                    .write_with_encoder(JpegEncoder::new_with_quality(&mut bytes, quality))?
+            }
             // JPEG has no transparency, so the page is drawn over white, as
             // Photoshop's JPEG export does. Overlay's rounding can leave that
             // white's alpha at 254.
@@ -577,7 +582,7 @@ fn runs<'a>(pages: impl IntoIterator<Item = (usize, &'a Page)>) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
     let mut last = None;
     for (index, page) in pages {
-        let entry = (index + 1, page.id, page.name.clone());
+        let entry = (index + 1, page.id, page.name.clone().unwrap_or_default());
         match runs.last_mut() {
             Some(run) if continues(last, page.background) => {
                 run.pages.push(entry);

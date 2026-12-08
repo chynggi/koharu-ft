@@ -48,7 +48,7 @@ fn a_page_patch_sets_only_its_name_and_chapter() {
     )
     .expect("no chapter");
     let stored = session.project().page(page).expect("the page").clone();
-    assert_eq!((stored.name.as_str(), stored.chapter), ("Cover", None));
+    assert_eq!((stored.name.as_deref(), stored.chapter), (Some("Cover"), None));
 
     let before = session.project().clone();
     for patch in [json!({"size": {"width": 1, "height": 1}}), json!("Cover")] {
@@ -109,8 +109,8 @@ fn merging_pages_lays_them_out_right_to_left() {
     let spread = project.pages().next().expect("one page").clone();
     assert_eq!(project.pages().count(), 1);
     assert_eq!(
-        (spread.name.as_str(), spread.chapter.as_deref()),
-        ("a + b", Some("c1"))
+        (spread.name.as_deref(), spread.chapter.as_deref()),
+        (Some("a + b"), Some("c1"))
     );
     assert_eq!((spread.size.width, spread.size.height), (10, 4));
     let scan = session

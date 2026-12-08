@@ -853,6 +853,8 @@ export type Op =
       size?: Size | null
       background?: Hash | null
       region?: Rect | null
+      /**  The name of the file it's made from: see `Page::name`. */
+      name?: string | null
     }
   /**  Merge-patch a page's `name` and `chapter`. */
   | { op: 'update_page'; page: Ref; patch: Value }
@@ -1001,10 +1003,15 @@ export type Outcome =
  */
 export type Page = {
   id: PageId
-  name?: string
-  chapter?: string | null
   size: Size
   background: Background | null
+  /**
+   *  The name of the file the page was made from, without its extension,
+   *  or for a PDF's page that name and the page's number, which a folder
+   *  export can name the page's file after. None when no file named it.
+   */
+  name?: string | null
+  chapter?: string | null
   /**  Drawn first to last. */
   layers: Layer[]
 }

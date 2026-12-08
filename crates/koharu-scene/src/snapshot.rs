@@ -27,6 +27,7 @@ impl Session {
             size: page.background.is_none().then_some(page.size),
             background: page.background.map(|background| background.file),
             region: page.background.and_then(|background| background.region),
+            name: page.name.clone(),
         });
         let at = Ref::from(page.id);
         if page
@@ -38,10 +39,10 @@ impl Session {
                 background: page.background,
             });
         }
-        if !page.name.is_empty() || page.chapter.is_some() {
+        if page.chapter.is_some() {
             ops.push(Op::UpdatePage {
                 page: at.clone(),
-                patch: json!({"name": page.name, "chapter": page.chapter}),
+                patch: json!({"chapter": page.chapter}),
             });
         }
         let mut ids = vec![page.id.0];

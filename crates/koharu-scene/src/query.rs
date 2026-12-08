@@ -106,7 +106,7 @@ impl Session {
                         let blocks = project.blocks(page.id)?;
                         Ok(PageSummary {
                             id: page.id,
-                            name: page.name.clone(),
+                            name: page.name.clone().unwrap_or_default(),
                             chapter: page.chapter.clone(),
                             size: page.size,
                             background: page.background,

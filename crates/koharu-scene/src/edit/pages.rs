@@ -38,10 +38,11 @@ impl Run<'_, '_> {
             .expect("the page is ordered");
         let name = sources
             .iter()
-            .map(|page| page.name.as_str())
+            .filter_map(|page| page.name.as_deref())
             .filter(|name| !name.is_empty())
             .collect::<Vec<_>>()
             .join(" + ");
+        let name = (!name.is_empty()).then_some(name);
         let chapter = sources[0].chapter.clone();
         if rtl {
             sources.reverse();
@@ -72,14 +73,13 @@ impl Run<'_, '_> {
         scan.write_to(&mut encoded, image::ImageFormat::Png)
             .map_err(|error| Error::invalid(op, error.to_string()))?;
         let background = self.tx.put_blob(encoded.get_ref())?;
-        self.add_page(op, None, index, None, Some(&background), None)?;
+        self.add_page(op, None, index, None, Some(&background), None, name.as_deref())?;
         let id = self.project.order[index];
         let page = self
             .project
             .pages
             .get_mut(&id)
             .expect("the spread was added");
-        page.name = name;
         page.chapter = chapter;
         let mut x = 0i32;
         for source in sources {
@@ -99,6 +99,8 @@ impl Run<'_, '_> {
         }
         Ok(())
     }
+
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn add_page(
         &mut self,
         op: usize,
@@ -107,6 +109,7 @@ impl Run<'_, '_> {
         size: Option<Size>,
         background: Option<&Hash>,
         region: Option<Rect>,
+        name: Option<&str>,
     ) -> Result<()> {
         // A page made from a file takes the size of what it shows of it.
         let (size, background) = match (size, background) {
@@ -142,10 +145,10 @@ impl Run<'_, '_> {
             id,
             Page {
                 id,
-                name: String::new(),
-                chapter: None,
                 size,
                 background,
+                name: name.filter(|name| !name.is_empty()).map(str::to_owned),
+                chapter: None,
                 layers: Vec::new(),
             },
         );
@@ -162,7 +165,7 @@ impl Run<'_, '_> {
         #[derive(serde::Serialize, serde::Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Metadata {
-            name: String,
+            name: Option<String>,
             chapter: Option<String>,
         }
         if !patch.is_object() {
@@ -179,7 +182,7 @@ impl Run<'_, '_> {
         let metadata: Metadata = serde_json::from_value(metadata)
             .map_err(|error| Error::invalid(op, error.to_string()))?;
         let page = self.project.pages.get_mut(&id).expect("the page was found");
-        page.name = metadata.name;
+        page.name = metadata.name.filter(|name| !name.is_empty());
         page.chapter = metadata.chapter;
         Ok(())
     }

@@ -3,17 +3,18 @@
 //! Layouts follow Adobe's "Photoshop File Formats Specification" and, where
 //! it is silent, ag-psd (`src/additionalInfo.ts`, `src/descriptor.ts`).
 
+use craft_psd::{
+    TaggedBlock, VersionedDescriptor,
+    descriptor::{Descriptor, Id, UnicodeString, Value},
+    path::{PathData, PsdKnot, PsdSubpath, VectorMaskBlock},
+    text::envelope::{TySh, write_tysh},
+};
 use koharu_renderer::ResolvedText;
 use koharu_scene::{
     Align, Color, Direction, FillRule, Frame as TextFrame, Shape as SceneShape, ShapeFill,
     StrokeJoin, StrokePosition, Text,
 };
 use kurbo::{Affine, BezPath, PathEl, Point};
-use photocraft_psd::{
-    TaggedBlock, VersionedDescriptor,
-    descriptor::{Descriptor, Id, UnicodeString, Value},
-    path::{PathData, PsdKnot, PsdSubpath, VectorMaskBlock},
-};
 
 use crate::{
     Result,
@@ -228,8 +229,10 @@ pub(crate) fn type_layer(
     layer: &Text,
     text: &ResolvedText,
     index: i32,
-) -> Option<Vec<TaggedBlock>> {
-    let map = layer.transform.affine()?;
+) -> Result<Option<Vec<TaggedBlock>>> {
+    let Some(map) = layer.transform.affine() else {
+        return Ok(None);
+    };
     let vertical = layer.direction == Direction::Vertical;
     let frame = text.frame;
     // Point type hangs from where its first line stands, by its alignment;
@@ -349,17 +352,14 @@ pub(crate) fn type_layer(
     // From the type's own coordinates, where its anchor is the origin, to
     // the page.
     let transform = map * Affine::translate(anchor);
-    let mut data = 1i16.to_be_bytes().to_vec();
-    for coefficient in transform.as_coeffs() {
-        data.extend(coefficient.to_be_bytes());
-    }
-    data.extend(50i16.to_be_bytes());
-    data.extend(versioned(descriptor));
-    data.extend(1i16.to_be_bytes());
-    data.extend(versioned(warp));
-    // Warped type keeps its warp's bounds here; Photoshop writes zeros for
-    // type without a warp, as in ag-psd's test files.
-    data.extend([0; 16]);
+    let data = write_tysh(&TySh {
+        transform: transform.as_coeffs(),
+        text: descriptor,
+        warp: Some(warp),
+        // Warped type keeps its warp's bounds here; Photoshop writes zeros
+        // for type without a warp, as in ag-psd's test files.
+        bounds: [0.0; 4],
+    })?;
 
     let mut blocks = vec![block(*b"TySh", data)];
     let first = &text.runs[0];
@@ -381,7 +381,7 @@ pub(crate) fn type_layer(
             first.stroke_position,
         ));
     }
-    Some(blocks)
+    Ok(Some(blocks))
 }
 
 fn stroke_effect(color: Color, width: f64, position: StrokePosition) -> TaggedBlock {

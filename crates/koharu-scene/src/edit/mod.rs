@@ -65,6 +65,9 @@ pub enum Op {
         background: Option<Hash>,
         #[serde(default)]
         region: Option<Rect>,
+        /// The name of the file it's made from: see `Page::name`.
+        #[serde(default)]
+        name: Option<String>,
     },
     /// Merge-patch a page's `name` and `chapter`.
     UpdatePage { page: Ref, patch: Value },
@@ -443,7 +446,16 @@ impl Run<'_, '_> {
                 size,
                 background,
                 region,
-            } => self.add_page(index, id.as_ref(), *at, *size, background.as_ref(), *region),
+                name,
+            } => self.add_page(
+                index,
+                id.as_ref(),
+                *at,
+                *size,
+                background.as_ref(),
+                *region,
+                name.as_deref(),
+            ),
             Op::UpdatePage { page, patch } => self.update_page(index, page, patch),
             Op::MergePages {
                 pages,
