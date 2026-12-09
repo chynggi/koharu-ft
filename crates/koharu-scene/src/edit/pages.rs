@@ -73,7 +73,15 @@ impl Run<'_, '_> {
         scan.write_to(&mut encoded, image::ImageFormat::Png)
             .map_err(|error| Error::invalid(op, error.to_string()))?;
         let background = self.tx.put_blob(encoded.get_ref())?;
-        self.add_page(op, None, index, None, Some(&background), None, name.as_deref())?;
+        self.add_page(
+            op,
+            None,
+            index,
+            None,
+            Some(&background),
+            None,
+            name.as_deref(),
+        )?;
         let id = self.project.order[index];
         let page = self
             .project

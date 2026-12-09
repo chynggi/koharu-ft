@@ -48,7 +48,10 @@ fn a_page_patch_sets_only_its_name_and_chapter() {
     )
     .expect("no chapter");
     let stored = session.project().page(page).expect("the page").clone();
-    assert_eq!((stored.name.as_deref(), stored.chapter), (Some("Cover"), None));
+    assert_eq!(
+        (stored.name.as_deref(), stored.chapter),
+        (Some("Cover"), None)
+    );
 
     let before = session.project().clone();
     for patch in [json!({"size": {"width": 1, "height": 1}}), json!("Cover")] {
