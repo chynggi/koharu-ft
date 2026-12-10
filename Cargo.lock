@@ -6034,6 +6034,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-server"
+version = "0.117.4-ft.1"
 dependencies = [
  "anyhow",
  "axum",
