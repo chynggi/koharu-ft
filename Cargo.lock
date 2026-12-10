@@ -1009,7 +1009,7 @@ dependencies = [
  "regex",
  "rustc-hash 2.1.3",
  "shlex",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2242,7 +2242,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -5148,20 +5148,22 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jieba-macros"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2987cf45b1bfdb4ff1f6a814b1aa2ad6361f4ff43bf353a9bd29f391a9568f70"
+checksum = "ac609bf07c0ff5423f7b8440d343f4852511c5259de22beff6c4cf8fc76bfd52"
 
 [[package]]
 name = "jieba-rs"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a3a7d02ea31e6fc6f2fe10495dc7c5efcf381e1f21d7172f58ba792efa1c2fd"
+checksum = "a5d6b8ad9ac5acb0981fbf92b8576879b9fd76a71f1d72ff916334164e2c0c1d"
 dependencies = [
  "bytecount",
  "include-flate",
  "jieba-macros",
  "rustc-hash 2.1.3",
+ "serde",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -5479,7 +5481,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "koharu"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "clap",
  "indoc",
@@ -5503,7 +5505,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-agent"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5537,7 +5539,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-bindgen"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "bindgen",
  "fs-err",
@@ -5549,7 +5551,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-canvas"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5580,7 +5582,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-config"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "age",
  "atomicwrites",
@@ -5602,7 +5604,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-desktop"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "alphanumeric-sort",
  "anyhow",
@@ -5678,7 +5680,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "image",
  "koharu-diffusion-sys",
@@ -5689,7 +5691,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion-sys"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5721,7 +5723,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-leptonica"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "image",
  "thiserror 2.0.21",
@@ -5729,7 +5731,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "encoding_rs",
  "enumflags2",
@@ -5745,7 +5747,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama-sys"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5753,7 +5755,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llm"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -5792,7 +5794,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-ml"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -5822,7 +5824,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-pipeline"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -5867,7 +5869,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-psd"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "craft-psd",
@@ -5886,7 +5888,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-renderer"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "fontique",
@@ -5929,7 +5931,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-runtime"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "backon",
@@ -5960,7 +5962,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-scene"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "blake3",
  "color",
@@ -5996,7 +5998,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-sentry"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "sentry",
  "serde",
@@ -6007,7 +6009,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-server"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -6026,7 +6028,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "fs-err",
  "half",
@@ -6040,7 +6042,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch-sys"
-version = "0.117.1-ft.1"
+version = "0.117.3-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -9235,9 +9237,9 @@ checksum = "47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4"
 
 [[package]]
 name = "rig-agent"
-version = "0.47.1"
+version = "0.47.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6ee4a0b71d70a127ee16d53330f3990579de37fb32aaf6c27a5c349f45e3a40"
+checksum = "6b1af1684614ecfe430d26b141f9bba58d5e8bd0938e3f6781b29d61b1b694d8"
 dependencies = [
  "async-stream",
  "futures",
