@@ -73,8 +73,8 @@ futures = "0.3.34"
 globset = "0.4.21"
 half = "2.7.1"
 harfrust = "0.16.0"
-glifo = "0.5.0"
-hayro = "0.8.0"
+glifo = "0.6.0"
+hayro = "0.10.0"
 heck = "0.5.0"
 hf-hub = "1.0.0"
 http = "1.5.0"
@@ -123,7 +123,7 @@ pollster = "1.0.1"
 prettyplease = "0.3.0"
 proc-macro2 = "1.0.107"
 pyvi = { git = "https://github.com/koharu-rs/pyvi", rev = "37f5c15eb69f14ddae55378278b53b31bbe93ebc" }
-quick_cache = "0.7.0"
+quick_cache = "0.8.0"
 quote = "1.0.47"
 rars = "0.13.0"
 rayon = "1.12.0"
@@ -223,7 +223,7 @@ unicode-bidi = "0.3.18"
 url = { version = "2.5.8", features = ["serde"] }
 uuid = { version = "1.29.2", features = ["v4", "v7", "serde"] }
 vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "u8_pipeline"] }
-vello_gpu = "0.4.0"
+vello_gpu = "0.5.0"
 webp = { version = "0.3.1" }
 wgpu = "30.0.1"
 winit = "0.30.13"
