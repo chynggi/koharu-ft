@@ -30,7 +30,7 @@ use koharu_llama::{
     speculative::MtpSpeculative,
     token::LlamaToken,
 };
-use koharu_runtime::{Library, Turn};
+use koharu_runtime::{Device, Library, Turn};
 use llguidance::ParserFactory;
 use rig_core::error::{ErrorKind, ErrorReport, ProviderError};
 use tokio::sync::mpsc::UnboundedSender;
@@ -42,8 +42,7 @@ use reuse::Checkpoint;
 pub(super) struct Files {
     pub(super) model: PathBuf,
     pub(super) projector: Option<PathBuf>,
-    /// The ggml index of the device the model runs on.
-    pub(super) device: usize,
+    pub(super) device: &'static Device,
 }
 
 /// One request: its prompt as the chat template rendered it, with a media
@@ -116,7 +115,7 @@ pub(super) fn serve(
     let loaded = Loaded {
         template,
         vision: engine.mtmd.is_some(),
-        context: size.context,
+        context: engine.size.context,
     };
     drop(turn);
     if ready.send(Ok(loaded)).is_ok() {
@@ -138,7 +137,7 @@ struct Engine<'m> {
     /// Whether the model's state is recurrent, in whole or in part.
     recurrent: bool,
     /// How many positions the model's sliding window sees; 0 without one.
-    window: i32,
+    window: u32,
     /// Each sequence's recurrent state and sliding window after its first `at`
     /// held tokens.
     checkpoints: Vec<Option<Checkpoint>>,
@@ -248,10 +247,11 @@ impl<'m> Engine<'m> {
             .as_deref()
             .map(|projector| load::projector(model, projector))
             .transpose()?;
+        let (context, size) = load::context(model, files, size, mtmd.as_ref())?;
         let n_batch = load::batch_size(size);
         Ok(Self {
             model,
-            context: load::context(model, files, size, mtmd.as_ref())?,
+            context,
             mtmd,
             size,
             batch: LlamaBatch::new(n_batch, 1),

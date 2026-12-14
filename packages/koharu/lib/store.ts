@@ -108,6 +108,8 @@ interface KoharuStore {
   processingScope: PipelineScope
   processingStages: Stage[]
   settingsOpen: boolean
+  /** The tab Settings opens on. */
+  settingsTab: string
   /** Whether the canvas shows the page's scan alone. */
   original: boolean
   /** Whether the canvas shows its rulers, as Photoshop's View → Rulers. */
@@ -132,7 +134,7 @@ interface KoharuStore {
   setStoryHover: (layer: LayerId | null) => void
   setProcessingScope: (scope: PipelineScope) => void
   setProcessingStages: (stages: Stage[]) => void
-  setSettingsOpen: (open: boolean) => void
+  setSettingsOpen: (open: boolean, tab?: string) => void
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
   setGrid: (grid: Partial<Grid>) => void
@@ -178,6 +180,7 @@ export const useKoharuStore = create<KoharuStore>()(
       processingScope: 'project',
       processingStages: [...pipelineStages],
       settingsOpen: false,
+      settingsTab: 'appearance',
       original: false,
       rulers: false,
       grid: { shown: false, snap: true, every: 100, subdivisions: 4 },
@@ -193,7 +196,8 @@ export const useKoharuStore = create<KoharuStore>()(
       setStoryHover: (storyHover) => set({ storyHover }),
       setProcessingScope: (processingScope) => set({ processingScope }),
       setProcessingStages: (processingStages) => set({ processingStages }),
-      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      setSettingsOpen: (settingsOpen, settingsTab = 'appearance') =>
+        set({ settingsOpen, settingsTab }),
       setOriginal: (original) => set({ original }),
       setRulers: (rulers) => set({ rulers }),
       setGrid: (grid) => set((state) => ({ grid: { ...state.grid, ...grid } })),

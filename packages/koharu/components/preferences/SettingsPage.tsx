@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   Cpu,
+  Gpu,
   Keyboard,
   KeyRound,
   Library,
@@ -20,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { Choice } from '@/components/controls/Choice'
 import { ColorWell } from '@/components/controls/ColorWell'
 import { GalleryPreferences } from '@/components/preferences/GalleryPreferences'
+import { HardwarePreferences } from '@/components/preferences/HardwarePreferences'
 import { KeyboardPreferences } from '@/components/preferences/KeyboardPreferences'
 import { PipelinePreferences } from '@/components/preferences/PipelinePreferences'
 import {
@@ -59,6 +61,7 @@ const tabs = [
   ['appearance', Palette],
   ['canvas', Pencil],
   ['keyboard', Keyboard],
+  ['hardware', Gpu],
   ['pipeline', Cpu],
   ['providers', KeyRound],
   ['typesetting', Type],
@@ -68,6 +71,7 @@ const tabs = [
 export function SettingsPage() {
   const { t } = useTranslation()
   const setOpen = useKoharuStore((state) => state.setSettingsOpen)
+  const tab = useKoharuStore((state) => state.settingsTab)
   const preferences = usePreferences().data
   const models = useModels().data ?? []
   const { edit, flush } = useEditPreferences()
@@ -80,7 +84,7 @@ export function SettingsPage() {
 
   return (
     <Tabs
-      defaultValue='appearance'
+      defaultValue={tab}
       orientation='vertical'
       className='settings-page min-h-0 flex-1 gap-0 bg-[var(--surface-sidebar)] text-foreground'
     >
@@ -125,6 +129,9 @@ export function SettingsPage() {
             </TabsContent>
             <TabsContent value='keyboard'>
               <KeyboardPreferences />
+            </TabsContent>
+            <TabsContent value='hardware'>
+              <HardwarePreferences />
             </TabsContent>
             <TabsContent value='pipeline'>
               {preferences ? (

@@ -30,10 +30,15 @@ to the code that makes it.
 | YuzuMarker.FontDetection, a ResNet-50 | the broad style, or kernel, of a crop's font | libtorch | [YuzuMarker] |
 | FLUX.3 Image Klein | generation and editing | stable-diffusion.cpp | [FLUX.3 Klein] |
 | Qwen-Image 2.1 Turbo, with Qwen3-VL 8B | generation and editing | stable-diffusion.cpp | [Qwen-Image] |
+| Qwen-Image 2.1 Uncensored, ChatR Labs' fine-tune of 2.1 with its 8-step Turbo LoRA, and Qwen3-VL 8B | generation and editing | stable-diffusion.cpp | [Qwen-Image Uncensored] |
+| Ideogram 4.6 dev, with Qwen3-VL 8B and the FLUX.2 autoencoder | generation and editing | stable-diffusion.cpp | [Ideogram 4.6] |
 
 Weights come from Hugging Face at a pinned commit, downloaded the first time a
-model loads. manga-ocr-ar-experimental is CC BY-NC-SA 4.0, and Qwen-Image 2.1
-Turbo is under the Qwen Research License, for research and evaluation only.
+model loads. manga-ocr-ar-experimental is CC BY-NC-SA 4.0, Qwen-Image 2.1
+Turbo and Uncensored are under the Qwen Research License, for research and
+evaluation only, and Ideogram 4.6 dev is under Ideogram's Non-Commercial Model
+Agreement, which allows commercial use only below 1 million US dollars in
+annual revenue.
 
 ## 2. One lifecycle
 
@@ -64,9 +69,9 @@ page's pixels can run off the device's thread.
 - **Inpainting** returns the image redrawn under its mask.
 - **Generation** returns images of a prompt, and edits the images it's given.
 
-FLUX.3 and Qwen-Image 2.1 Turbo edit by generating from reference images, the
-way their own pipelines do, and neither ships an inpainting pipeline [FLUX.3
-Klein] [Qwen-Image]. A mask or a painted annotation is one more condition image
+FLUX.3, Qwen-Image 2.1, and Ideogram 4.6 dev edit by generating from
+reference images, the way their own pipelines do, and none ships an inpainting
+pipeline [FLUX.3 Klein] [Qwen-Image] [Ideogram 4.6]. A mask or a painted annotation is one more condition image
 a Qwen-Image prompt names.
 
 ## Sources
@@ -77,7 +82,8 @@ Read in November 2026.
 - OCR: [manga-ocr-ar], [Manga OCR CPT-flex], [Baberu OCR], [Hayai OCR]
 - Font detection: [YuzuMarker]
 - Inpainting, generation, and editing: [LaMa], [IOPaint], [Manga Inpainting],
-  [MangaLineExtraction], [MI-GAN], [PowerPaint], [FLUX.3 Klein], [Qwen-Image]
+  [MangaLineExtraction], [MI-GAN], [PowerPaint], [FLUX.3 Klein], [Qwen-Image],
+  [Qwen-Image Uncensored], [Ideogram 4.6]
 
 [RF-DETR]: https://github.com/roboflow/rf-detr/tree/4ab7c18729de9d02ffd0495795d0831b5630f01b
 [Koharu Layout]: https://huggingface.co/mayocream/koharu-layout-highres
@@ -94,3 +100,5 @@ Read in November 2026.
 [PowerPaint]: https://huggingface.co/Sanster/PowerPaint-V1-stable-diffusion-inpainting/tree/4104236baefdb2a1dd0f32812d8edbbfc4efd164
 [FLUX.3 Klein]: https://github.com/black-forest-labs/flux-3-image-klein/tree/62e90b9278b73ecc52927770c6965dc6b1966498
 [Qwen-Image]: https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/tree/fc13ba1986fcb905854dc8de2f52eee395f49b5b
+[Qwen-Image Uncensored]: https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/tree/79d823a994650dd1d9ba3222f2950a4cc088570a
+[Ideogram 4.6]: https://github.com/ideogram-oss/ideogram4.6/tree/8d4685de27e2ba222dee8c757842c923f4cbb67d

@@ -7,6 +7,7 @@ mod debug;
 mod export;
 mod fonts;
 mod gallery;
+mod hardware;
 pub(crate) mod import;
 mod keyboard;
 mod pages;
@@ -104,6 +105,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         export::export,
         export::stop_export,
         keyboard::get_keyboard,
+        hardware::get_hardware,
         canvas::set_viewport,
         canvas::set_tool,
         canvas::set_brush,
@@ -196,6 +198,7 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         export::export,
         export::stop_export,
         keyboard::get_keyboard,
+        hardware::get_hardware,
         canvas::set_viewport,
         canvas::set_tool,
         canvas::set_brush,

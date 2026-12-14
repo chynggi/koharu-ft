@@ -134,6 +134,7 @@ impl Context {
         options.set("sample.steps", params.steps)?;
         options.set("sample.sigmas", params.sigmas.as_slice())?;
         options.set("strength", params.strength)?;
+        options.set("loras", params.loras.as_slice())?;
         options.set("seed", params.seed)?;
         options.set("batch_count", params.count)?;
         options.set("vae_tiling.enabled", params.vae_tile.map(|_| true))?;

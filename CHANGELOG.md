@@ -1,3 +1,97 @@
+## [0.121.5](https://github.com/koharu-rs/koharu/compare/0.121.4..0.121.5) - 2026-12-13
+
+### 🐛 Bug Fixes
+
+- *(diffusion)* Load stable-diffusion.cpp master-1236 - ([2f2a0bd](https://github.com/koharu-rs/koharu/commit/2f2a0bd2c6d15e1dfcf6e74ce6d66e333c532db1))
+- *(llama)* Load llama.cpp b13171 - ([9be3e86](https://github.com/koharu-rs/koharu/commit/9be3e86612aa4a8b408a8bd0351df3adc4c5c443))
+
+### 🚜 Refactor
+
+- *(llama)* Sync koharu-llama with llama-cpp-rs at 7c1275b - ([ac42391](https://github.com/koharu-rs/koharu/commit/ac42391c764308c53a546a5d2e5832668f5078c9))
+
+## [0.121.4](https://github.com/koharu-rs/koharu/compare/0.121.3..0.121.4) - 2026-12-13
+
+### 🐛 Bug Fixes
+
+- *(desktop)* Declare Bluetooth, camera, microphone and location use on macOS, so a passkey step in the Kindle sign-in no longer gets the app killed - ([944e8bb](https://github.com/koharu-rs/koharu/commit/944e8bb35052d675127f983a609195efb40d1030))
+
+## [0.121.3](https://github.com/koharu-rs/koharu/compare/0.121.2..0.121.3) - 2026-12-12
+
+### 🐛 Bug Fixes
+
+- *(translate)* Open every text's key with a 0, so LM Studio no longer moves 10 and up ahead of 01 to 09 and puts translations on the wrong texts ([#2019](https://github.com/koharu-rs/koharu/issues/2019)) - ([fab2656](https://github.com/koharu-rs/koharu/commit/fab26566b445a5551ac36c21ba6063f90c996680))
+
+## [0.121.2](https://github.com/koharu-rs/koharu/compare/0.121.1..0.121.2) - 2026-12-12
+
+### 🐛 Bug Fixes
+
+- *(canvas)* Give the select tool back when an edit a double click started ends, so leaving text no longer needs a trip to the toolbar - ([2e5a467](https://github.com/koharu-rs/koharu/commit/2e5a46708a16e8d04537c48822f7c074af8bbfc9))
+
+### ⚙️ Miscellaneous Tasks
+
+- Reuse the main build's cached dependencies for macOS releases - ([9003ecc](https://github.com/koharu-rs/koharu/commit/9003ecc7db644641a0216497f892d44bf8f2e1ba))
+
+## [0.121.1](https://github.com/koharu-rs/koharu/compare/0.121.0..0.121.1) - 2026-12-12
+
+### 🐛 Bug Fixes
+
+- *(desktop)* Send input method text only to a focused field, so a Pinyin \ after a canvas click no longer types 、 into the blurred field - ([d418296](https://github.com/koharu-rs/koharu/commit/d418296a02986215ec7b37e30f89072c05e2bea2))
+- *(inpaint)* Match an edit's tone only away from the mask, so a fill no longer puts back the coloured lettering and glow it erased - ([e969de7](https://github.com/koharu-rs/koharu/commit/e969de76bab12e115e8a69fce7ddba0cdbdd5bff))
+- *(inpaint)* Edit Ideogram 4.6 windows at most a megapixel, as Qwen-Image does, and run its denoiser in INT8 - ([e66283b](https://github.com/koharu-rs/koharu/commit/e66283bcb76de0ad0e2826465a0cea82e3bf73eb))
+- *(llm)* Load the local agent's projector so it sees pages, and keep the 1 GiB margin free past the MTP drafter - ([ec1c4e0](https://github.com/koharu-rs/koharu/commit/ec1c4e02ecce889c601e0b5add29f03356d384b1))
+
+### ⚙️ Miscellaneous Tasks
+
+- Mark a release latest only after every platform has uploaded - ([ced93ca](https://github.com/koharu-rs/koharu/commit/ced93cade4d6a066fc99a362e488a92bae0767ad))
+
+## [0.121.0](https://github.com/koharu-rs/koharu/compare/0.120.0..0.121.0) - 2026-12-12
+
+### ⛰️  Features
+
+- *(inpaint)* Bring back Qwen-Image 2.1 Turbo and add Qwen-Image 2.1 Uncensored as its own inpainter - ([5dd373c](https://github.com/koharu-rs/koharu/commit/5dd373c1a6cf2bab8720f5b8e411b6661545b28b))
+
+## [0.120.0](https://github.com/koharu-rs/koharu/compare/0.119.1..0.120.0) - 2026-12-12
+
+### ⛰️  Features
+
+- *(diffusion)* Run Qwen-Image 2.1 Turbo on ChatR Labs' Uncensored Omni weights with their 4-step Turbo LoRA - ([49266ea](https://github.com/koharu-rs/koharu/commit/49266eae0778fbabb79e4458746f1cc3fcd04192))
+- *(inpaint)* Name Qwen-Image 2.1 Uncensored in the interface and docs - ([619ce14](https://github.com/koharu-rs/koharu/commit/619ce1435294627997e0bebe712900bced2dbe30))
+
+### 🐛 Bug Fixes
+
+- *(llm)* Update rig to 0.48.0-rc.1, so a page a provider blocks is skipped instead of ending the translation - ([78d354a](https://github.com/koharu-rs/koharu/commit/78d354aec8701b0abd230185e9ccd2be0e5d5e95))
+
+## [0.119.1](https://github.com/koharu-rs/koharu/compare/0.119.0..0.119.1) - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(llm)* Ask ChatGPT for the models Codex 0.177.1 offers, so GPT-6.3 Astra is listed - ([a251313](https://github.com/koharu-rs/koharu/commit/a251313f76f548656d23d162e3295f363387b1ed))
+
+### 📚 Documentation
+
+- *(readme)* Drop the model license notices - ([d910fc3](https://github.com/koharu-rs/koharu/commit/d910fc30a8bc764d1026702974df4452482b1863))
+
+## [0.119.0](https://github.com/koharu-rs/koharu/compare/0.118.0..0.119.0) - 2026-12-11
+
+### ⛰️  Features
+
+- *(hardware)* Show the GPU in use and GPUs that can't run models in Settings and the page rail - ([be7f275](https://github.com/koharu-rs/koharu/commit/be7f27557b59cc0a42ec7d51db822252806af635))
+
+## [0.118.0](https://github.com/koharu-rs/koharu/compare/0.117.4..0.118.0) - 2026-12-11
+
+### ⛰️  Features
+
+- *(inpaint)* Add Ideogram 4.6 dev for clean-up and Generative Fill - ([511aa3c](https://github.com/koharu-rs/koharu/commit/511aa3c1300b20fc5811a52c747dd2f36879f462))
+- *(layers)* Show masks beside their layer and list a block's clean-up as a raster layer - ([386ee92](https://github.com/koharu-rs/koharu/commit/386ee929a9732937c740eaadcf7e7963e83f483c))
+
+### 🐛 Bug Fixes
+
+- *(pipeline)* Letter the run example in the app's default fonts, and add --target - ([fab6d90](https://github.com/koharu-rs/koharu/commit/fab6d902b5c3c6643aaf5ee0621ea3a4fe966962))
+
+### 🚜 Refactor
+
+- *(scene)* Move table upgrades into a migrations folder - ([6fa1349](https://github.com/koharu-rs/koharu/commit/6fa13491f1cbaaede3dbe61bb044751421c7d3ed))
+
 ## [0.117.4](https://github.com/koharu-rs/koharu/compare/0.117.3..0.117.4) - 2026-12-10
 
 ### 🐛 Bug Fixes

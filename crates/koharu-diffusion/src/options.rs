@@ -88,6 +88,29 @@ impl Options {
                 let image = Tensor::new(image).ok_or(OptionError::Image)?;
                 unsafe { sys::sd_opt_set_tensor(options, name.as_ptr(), image.0.as_ptr()) }
             }
+            Value::Loras(loras) => {
+                let paths = loras
+                    .iter()
+                    .map(|(path, _)| {
+                        let path = path
+                            .to_str()
+                            .ok_or_else(|| OptionError::PathToStr(path.clone()))?;
+                        text(path)
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                let loras = loras
+                    .iter()
+                    .zip(&paths)
+                    .map(|((_, multiplier), path)| sys::sd_lora_t {
+                        is_high_noise: false,
+                        multiplier: *multiplier,
+                        path: path.as_ptr(),
+                    })
+                    .collect::<Vec<_>>();
+                unsafe {
+                    sys::sd_opt_set_loras(options, name.as_ptr(), loras.as_ptr(), loras.len())
+                }
+            }
             Value::Images(images) => {
                 let images = images
                     .iter()
@@ -127,6 +150,8 @@ pub(crate) enum Value<'a> {
     Path(&'a Path),
     Embeddings(&'a [(String, PathBuf)]),
     Image(Image<'a>),
+    /// LoRA files and their strengths.
+    Loras(&'a [(PathBuf, f32)]),
     Images(&'a [RgbImage]),
 }
 
@@ -231,6 +256,16 @@ impl<'a> From<&'a RgbImage> for Value<'a> {
 impl<'a> From<&'a GrayImage> for Value<'a> {
     fn from(image: &'a GrayImage) -> Self {
         Self::Image(image.into())
+    }
+}
+
+/// No LoRAs leaves the option unset.
+impl<'a> From<&'a [(PathBuf, f32)]> for Value<'a> {
+    fn from(loras: &'a [(PathBuf, f32)]) -> Self {
+        match loras.is_empty() {
+            true => Self::Unset,
+            false => Self::Loras(loras),
+        }
     }
 }
 

@@ -25,6 +25,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDebounce } from 'use-debounce'
 
+import { HardwareStatus } from '@/components/editor/HardwareStatus'
 import { send, thumbnailKey, useImportPages, usePage, useProject } from '@/lib/queries'
 import { deletePages, mergePages, movePage, updatePage } from '@/lib/scene'
 import { useShortcut } from '@/lib/shortcuts'
@@ -340,6 +341,7 @@ export function PageRail() {
             </TooltipTrigger>
             <TooltipContent side='right'>{t('menu.settings')}</TooltipContent>
           </Tooltip>
+          <HardwareStatus />
         </div>
       </aside>
       <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>

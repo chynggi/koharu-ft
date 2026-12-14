@@ -126,6 +126,7 @@ pub struct ImageParams {
     pub(crate) sample_method: Option<SampleMethod>,
     pub(crate) steps: Option<u32>,
     pub(crate) sigmas: Vec<f32>,
+    pub(crate) loras: Vec<(PathBuf, f32)>,
     pub(crate) vae_tile: Option<u32>,
     pub(crate) strength: Option<f32>,
     pub(crate) seed: Option<i64>,
@@ -148,6 +149,7 @@ impl ImageParams {
             sample_method: None,
             steps: None,
             sigmas: Vec::new(),
+            loras: Vec::new(),
             vae_tile: None,
             strength: None,
             seed: None,
@@ -215,6 +217,13 @@ impl ImageParams {
     /// scheduler's own.
     pub fn sigmas(mut self, sigmas: &[f32]) -> Self {
         self.sigmas = sigmas.to_vec();
+        self
+    }
+
+    /// Adds the LoRA at `path` at `multiplier` strength. sd.cpp runs it beside
+    /// quantized or offloaded weights and merges it into the rest.
+    pub fn lora(mut self, path: impl Into<PathBuf>, multiplier: f32) -> Self {
+        self.loras.push((path.into(), multiplier));
         self
     }
 

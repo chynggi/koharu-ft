@@ -19,6 +19,8 @@ export const inpainters: Record<Inpainter, string> = {
   powerpaint: 'PowerPaint',
   'flux3-klein': 'FLUX.3 Klein',
   'qwen-image': 'Qwen-Image 2.1 Turbo',
+  'qwen-image-uncensored': 'Qwen-Image 2.1 Uncensored',
+  'ideogram-4.6': 'Ideogram 4.6 dev',
 }
 
 /** Off, then rig's portable reasoning levels, lowest first, as the settings write them. */

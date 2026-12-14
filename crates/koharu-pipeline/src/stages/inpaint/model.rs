@@ -7,11 +7,13 @@ use image::{DynamicImage, GrayImage, RgbImage};
 use koharu_ml::{
     Canceller,
     flux3_klein::{self, Flux3Klein},
+    ideogram4_6::{self, Ideogram46},
     lama::{self, Lama},
     manga_inpainting::{self, MangaInpainting},
     mi_gan::MiGan,
     powerpaint::PowerPaint,
     qwen_image::{self, QwenImage},
+    qwen_image_uncensored::{self, QwenImageUncensored},
 };
 use koharu_runtime::Device;
 use serde::{Deserialize, Serialize};
@@ -38,6 +40,11 @@ pub enum Inpainter {
     Flux3Klein,
     #[strum(to_string = "Qwen-Image 2.1 Turbo")]
     QwenImage,
+    #[strum(to_string = "Qwen-Image 2.1 Uncensored")]
+    QwenImageUncensored,
+    #[serde(rename = "ideogram-4.6")]
+    #[strum(to_string = "Ideogram 4.6 dev")]
+    Ideogram46,
 }
 
 /// An inpainter, loaded.
@@ -201,6 +208,76 @@ impl Inpaint for QwenImage {
     }
 }
 
+impl Inpaint for QwenImageUncensored {
+    /// An edit of the window, its one condition image, in the Turbo LoRA's 8
+    /// steps, as Qwen-Image 2.1 Turbo edits it.
+    fn inference(
+        &self,
+        image: &RgbImage,
+        // An edit finds the lettering itself.
+        _: &GrayImage,
+        prompt: &str,
+    ) -> anyhow::Result<RgbImage> {
+        let side = (f64::from(image.width()) * f64::from(image.height())).sqrt();
+        let options = qwen_image_uncensored::Options {
+            output_resolution: side.min(1024.0).round() as u32,
+            ..qwen_image_uncensored::Options::default()
+        };
+        let edited = QwenImageUncensored::generate(
+            self,
+            prompt,
+            &[DynamicImage::ImageRgb8(image.clone())],
+            &options,
+        )?
+        .into_iter()
+        .next()
+        .context("Qwen-Image 2.1 Uncensored returned no image")?;
+        Ok(DynamicImage::ImageRgba8(edited).into_rgb8())
+    }
+
+    fn generative(&self) -> bool {
+        true
+    }
+
+    fn canceller(&self) -> Option<Canceller> {
+        Some(QwenImageUncensored::canceller(self))
+    }
+}
+
+impl Inpaint for Ideogram46 {
+    /// An edit of the window, its one reference, as Ideogram publishes the
+    /// model's editing; it has no inpainting pipeline. It edits the window at
+    /// its own size, at most a megapixel as Qwen-Image 2.1 Turbo does rather
+    /// than upstream's 16: a window's tokens grow with its area, and their
+    /// attention with its square. The edit comes back at the window's size,
+    /// as upstream returns one at its reference's.
+    fn inference(
+        &self,
+        image: &RgbImage,
+        // An edit finds the lettering itself.
+        _: &GrayImage,
+        prompt: &str,
+    ) -> anyhow::Result<RgbImage> {
+        Ideogram46::generate(
+            self,
+            prompt,
+            &[DynamicImage::ImageRgb8(image.clone())],
+            &ideogram4_6::Options {
+                max_reference_pixels: 1024 * 1024,
+                ..ideogram4_6::Options::default()
+            },
+        )
+    }
+
+    fn generative(&self) -> bool {
+        true
+    }
+
+    fn canceller(&self) -> Option<Canceller> {
+        Some(Ideogram46::canceller(self))
+    }
+}
+
 pub(super) async fn load(model: Inpainter, device: &'static Device) -> anyhow::Result<Model> {
     Ok(match model {
         Inpainter::Lama => Box::new(Lama::load(device).await?),
@@ -209,5 +286,7 @@ pub(super) async fn load(model: Inpainter, device: &'static Device) -> anyhow::R
         Inpainter::PowerPaint => Box::new(PowerPaint::load(device).await?),
         Inpainter::Flux3Klein => Box::new(Flux3Klein::load(device).await?),
         Inpainter::QwenImage => Box::new(QwenImage::load(device).await?),
+        Inpainter::QwenImageUncensored => Box::new(QwenImageUncensored::load(device).await?),
+        Inpainter::Ideogram46 => Box::new(Ideogram46::load(device).await?),
     })
 }
