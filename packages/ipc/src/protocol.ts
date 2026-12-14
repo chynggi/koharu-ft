@@ -55,7 +55,7 @@ export type Align = 'start' | 'center' | 'end' | 'justify'
  */
 export type Anchor = 'start' | 'center' | 'end'
 
-export type Answer = ProjectAnswer | Page | Layer | LayerId[] | History
+export type Answer = ProjectAnswer | Page | Layer | LayerId[] | History | TextMatch[]
 
 /**
  *  A painted area of a page: a byte a pixel over `rect`, in page pixels,
@@ -162,6 +162,8 @@ export type Brush = {
   /**  In page pixels. */
   diameter: number
   color: Rgba
+  /**  What the draw tool's colour fades to, if it fades. */
+  ramp?: Ramp | null
 }
 
 /**
@@ -238,6 +240,10 @@ export type CharStyle = {
   fill?: Rgba | null
   stroke?: Rgba | null
   stroke_width?: number | null
+  stroke_position?: StrokePosition | null
+  stroke_join?: StrokeJoin | null
+  outer_stroke?: Rgba | null
+  outer_stroke_width?: number | null
   /**  How the characters stand in a vertical column. */
   orientation?: Orientation | null
   /**  The mark set beside each character. */
@@ -245,6 +251,26 @@ export type CharStyle = {
   /**  Space after each character, in thousandths of an em. */
   tracking?: number | null
 }
+
+/**
+ *  A colour adjustment of a picture's pixels, as Photoshop's Image >
+ *  Adjustments. Each keeps alpha, and a clear pixel its colour too, since its
+ *  colour shows if its alpha is raised later.
+ */
+export type ColorAdjust =
+  /**  `delta`, in -255..=255, added to each colour channel. */
+  | { kind: 'brightness'; delta: number }
+  /**
+   *  The distance from mid-grey scaled by `percent`, in -100..=100; 0
+   *  changes nothing and 100 doubles it.
+   */
+  | { kind: 'contrast'; percent: number }
+  /**  The channels from `low` to `high` stretched onto 0..=255. */
+  | { kind: 'levels'; low: number; high: number }
+  /**  The hue turned by `degrees`, in -180..=180. */
+  | { kind: 'hue'; degrees: number }
+  /**  Rec. 709 luminance in each colour channel. */
+  | { kind: 'grayscale' }
 
 /**  The app's theme colours the canvas draws with. */
 export type Colors = {
@@ -382,19 +408,32 @@ export type Event =
   | { type: 'tool_started'; tool: string; arguments: Value }
   | { type: 'tool_finished'; tool: string; error: string | null }
 
-/**
- *  What the pages go out as: a folder of images or of PSDs, a CBZ of
- *  images, or a PDF.
- */
 export type ExportFormat =
-  | ({ images: ImageFormat } & { cbz?: never; psd?: never })
-  /**
-   *  With the names of the layers the scene names nothing, in the
-   *  interface's language.
-   */
-  | ({ psd: Labels } & { cbz?: never; images?: never })
-  | ({ cbz: ImageFormat } & { images?: never; psd?: never })
+  /**  Each page as an image in the export's `ImageFormat`. */
+  | 'images'
+  | 'psd'
+  /**  The pages' images in the export's `ImageFormat`, in one archive. */
+  | 'cbz'
   | 'pdf'
+
+export type ExportOptions = {
+  formats: ExportFormat[]
+  /**  How the page images and a CBZ's entries are written. */
+  image: ImageFormat
+  /**
+   *  A file's name without its extension: `{index}`, `{index:04}`, and
+   *  `{label}`, the page's name, between literal text.
+   */
+  pattern: string
+  /**  Image and PSD files each in a folder of their own. */
+  subfolders: boolean
+}
+
+/**  How many of an export's pages are written. */
+export type ExportProgress = {
+  completed: number
+  total: number
+}
 
 /**
  *  The font a kernel's style sets for one script; each value it leaves out
@@ -480,6 +519,20 @@ export type Frame =
       }
     } & { box?: never })
 
+/**
+ *  A name or term and its fixed translation, as koharu-context's series
+ *  glossary, Characters & Terms, by ofekn1 keeps them
+ *  (https://github.com/ofekn1/koharu-context, `crates/cfmt/src/series.rs`).
+ */
+export type GlossaryEntry = {
+  /**  As the source text writes it. */
+  source: string
+  /**  As the translation writes it. */
+  target: string
+  /**  What the model should know about it, such as who a name is. */
+  note?: string
+}
+
 /**  A GPU a probe found, and what the runtime makes of it. */
 export type Gpu = {
   /**
@@ -488,6 +541,41 @@ export type Gpu = {
    */
   device: Device
   status: Status
+}
+
+export type Gradient = {
+  kind: GradientKind
+  stops: GradientStop[]
+  extend?: PaintExtend
+}
+
+export type GradientKind =
+  /**  Along the line from `start` to `end`. */
+  | ({
+      linear: {
+        start: [number, number]
+        end: [number, number]
+      }
+    } & { radial?: never; sweep?: never })
+  /**  Out from `center`; `radius` is a fraction of the bounds' width. */
+  | ({
+      radial: {
+        center: [number, number]
+        radius: number
+      }
+    } & { linear?: never; sweep?: never })
+  /**  Around `center`, clockwise from `start_degrees` to `end_degrees`. */
+  | ({
+      sweep: {
+        center: [number, number]
+        start_degrees: number
+        end_degrees: number
+      }
+    } & { linear?: never; radial?: never })
+
+export type GradientStop = {
+  offset: number
+  color: Rgba
 }
 
 /**
@@ -566,6 +654,9 @@ export type ImportSource =
 /**  The inpainters, by id in the section and by name. */
 export type Inpainter =
   | 'lama'
+  | 'manga-inpainting'
+  | 'mi-gan'
+  | 'powerpaint'
   | 'flux3-klein'
   | 'qwen-image'
   | 'qwen-image-uncensored'
@@ -748,6 +839,12 @@ export type Memory = {
 export type Meta = {
   /**  The faces it sets in place of Preferences', by kernel, then script. */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**
+   *  Names and terms with the translation each always takes, which the
+   *  translation stage gives the model on a page that has them. Left out
+   *  when empty, so a project without one stays as upstream writes it.
+   */
+  glossary?: GlossaryEntry[]
 }
 
 /**  A model the translator or the agent can use, as rig's catalog describes it. */
@@ -779,6 +876,7 @@ export type NewLayer = {
 /**  Why a gesture did nothing, for the app to say in the user's language. */
 export type Notice =
   | 'eraser_needs_raster'
+  | 'fill_needs_raster'
   /**  The clone stamp has no source until an Alt-click sets one. */
   | 'clone_needs_source'
   /**  The clone stamp paints only a selected raster, clean-up, or block. */
@@ -809,6 +907,16 @@ export type Op =
       /**  The name of the file it's made from: see `Page::name`. */
       name?: string | null
     }
+  /**  Merge-patch a page's `name` and `chapter`. */
+  | { op: 'update_page'; page: Ref; patch: Value }
+  /**
+   *  Join two or more pages, taken in project order, side by side into a
+   *  new spread where the first of them was: right to left when `rtl`,
+   *  tops aligned. Their visible backgrounds become its background and
+   *  copies of their layers move with them; the originals go unless
+   *  `keep_originals`.
+   */
+  | { op: 'merge_pages'; pages: Ref[]; rtl: boolean; keep_originals?: boolean }
   /**
    *  Set or clear a page's background. A new file, or the region of it the
    *  background shows, must be the page's size.
@@ -833,9 +941,10 @@ export type Op =
   /**
    *  Copy a layer with everything inside it, its pixels, text, and
    *  attributes. The copy goes just above the original unless `index` says
-   *  where.
+   *  where; with `page`, it goes at the top level of that page, at its top
+   *  unless `index` says where.
    */
-  | { op: 'duplicate_layer'; layer: Ref; id?: Ref | null; index?: number | null }
+  | { op: 'duplicate_layer'; layer: Ref; id?: Ref | null; page?: Ref | null; index?: number | null }
   /**
    *  Move a layer within its page, to `index` counted after it is taken
    *  out.
@@ -875,6 +984,15 @@ export type Op =
    *  Styling and ruby on unchanged characters are kept.
    */
   | { op: 'set_text'; layer: Ref; text: string }
+  /**  Replace every literal match in translations and text layers as one edit. */
+  | {
+      op: 'replace_text'
+      text: string
+      replacement: string
+      match_case?: boolean
+      /**  None selects the whole project. */
+      layers?: LayerId[] | null
+    }
   /**
    *  Replace a text as `set_text` does, with spans, to style some of its
    *  characters or set ruby over them. The spans are the whole text in order,
@@ -896,12 +1014,16 @@ export type Op =
   | { op: 'write_pixels'; layer: Ref; rect: Rect; pixels: number[] }
   /**  Add an imported file, stored once by its content hash. */
   | { op: 'add_file'; bytes: number[] }
+  /**  Adjust the colours of a raster's or a block's `cleanup` pixels. */
+  | { op: 'adjust_colors'; layer: Ref; adjust: ColorAdjust }
   /**
    *  Change what the project holds beyond its pages with a JSON Merge
    *  Patch (RFC 7396), as `update_layer` changes a layer, such as
    *  `{"styles": {"rounded": {"Latn": {"italic": true}}}}` for the face a
    *  kernel's style has in a script, an ISO 15924 code, which every text of
-   *  that style takes; `null` in its place clears it.
+   *  that style takes; `null` in its place clears it. `{"glossary": [...]}`
+   *  replaces the glossary whole, each entry a `source`, its `target`, and
+   *  an optional `note`.
    */
   | { op: 'update_meta'; patch: Value }
 
@@ -940,6 +1062,7 @@ export type Page = {
    *  export can name the page's file after. None when no file named it.
    */
   name?: string | null
+  chapter?: string | null
   /**  Drawn first to last. */
   layers: Layer[]
 }
@@ -964,6 +1087,8 @@ export type PageSide = 'left' | 'right'
  */
 export type PageSummary = {
   id: PageId
+  name: string
+  chapter: string | null
   size: Size
   background: Background | null
   /**  Its blocks, hidden ones too. */
@@ -975,6 +1100,8 @@ export type PageSummary = {
    */
   translated: number
 }
+
+export type PaintExtend = 'pad' | 'repeat' | 'reflect'
 
 /**
  *  A panel of the page: what's read in it, drawn where it is, past the
@@ -992,11 +1119,29 @@ export type Path = string
 /**  How a path's text meets the path: as a box's, but a path never grows. */
 export type PathFit = 'shrink' | 'none' | 'best'
 
+/**
+ *  An imported image repeated across the shape: a tile's top-left sits at
+ *  `origin`, it is `scale` of the bounds' width wide, and it turns clockwise
+ *  by `rotation_degrees` about its top-left.
+ */
+export type Pattern = {
+  file: Hash
+  origin: [number, number]
+  scale: number
+  rotation_degrees: number
+  extend?: PaintExtend
+}
+
 export type PipelineConfig = {
   detector?: DetectorConfig
   recognizer?: RecognizerConfig
   inpainter?: InpainterConfig
   translator?: TranslatorConfig
+  /**
+   *  The processing server runs go to, with their settings; `None` runs
+   *  them here.
+   */
+  remote?: RemoteConfig | null
 }
 
 /**
@@ -1077,8 +1222,28 @@ export type Query =
    *  and text layer that shows.
    */
   | { query: 'get_story'; page: PageId }
+  /**  Find literal text in translations and text layers across the project. */
+  | { query: 'find_text'; text: string; match_case?: boolean }
   /**  Get the undo and redo labels. */
   | { query: 'get_history' }
+
+/**
+ *  A second colour the draw tool's paint fades to from the brush colour,
+ *  every channel alpha included.
+ */
+export type Ramp = {
+  to: Rgba
+  along: RampAlong
+}
+
+/**  Where a ramp runs. */
+export type RampAlong =
+  /**  From the stroke's start to its end. */
+  | 'stroke'
+  /**  Across the page from left to right, so strokes continue one ramp. */
+  | 'horizontal'
+  /**  Down the page from top to bottom. */
+  | 'vertical'
 
 export type RangeInclusive<T> = {
   start: T
@@ -1123,7 +1288,7 @@ export type Reason =
   | { kind: 'architecture'; compute_capability: number; required: number }
 
 /**  The recognizers, by id in the section and by name. */
-export type Recognizer = 'manga-ocr-ar' | 'baberu-ocr' | 'hayai-ocr'
+export type Recognizer = 'manga-ocr-ar' | 'manga-ocr-cpt-flex' | 'baberu-ocr' | 'hayai-ocr'
 
 export type RecognizerConfig = {
   model?: Recognizer
@@ -1142,6 +1307,12 @@ export type Rect = {
  *  same edit.
  */
 export type Ref = string
+
+/**  Where a server runs. */
+export type RemoteConfig = {
+  /**  Its address, as `http://host:port`. */
+  url: string
+}
 
 export type RendererConfig = {
   /**
@@ -1228,9 +1399,20 @@ export type SeriesLink = {
 export type Shape = {
   path: Path
   fill_rule?: FillRule
-  fill?: Rgba | null
+  fill?: ShapeFill | null
   stroke?: Stroke | null
 }
+
+/**
+ *  A shape's paint. A solid uses the scene's numeric RGBA representation.
+ *  Gradient and pattern coordinates are normalized to the shape's path
+ *  bounds: `(0, 0)` is its top-left and `(1, 1)` its bottom-right, so moving
+ *  or reshaping the path keeps the paint on it.
+ */
+export type ShapeFill =
+  | Rgba
+  | ({ gradient: Gradient } & { pattern?: never })
+  | ({ pattern: Pattern } & { gradient?: never })
 
 /**  Which side of the canvas's own page a facing page is on. */
 export type Side = 'left' | 'right'
@@ -1319,6 +1501,12 @@ export type Stroke = {
   width: number
 }
 
+/**  How a glyph outline turns a corner. */
+export type StrokeJoin = 'round' | 'miter' | 'bevel'
+
+/**  Where an outline falls relative to the glyph contour. */
+export type StrokePosition = 'outside' | 'center' | 'inside'
+
 /**
  *  What a run works on. It runs every stage it's given on everything it
  *  names, replacing what's there, and never a stage it isn't given.
@@ -1358,6 +1546,13 @@ export type Text = {
   /**  A BCP 47 tag; `und` when undetermined. */
   language?: string
   transform?: Projection
+}
+
+export type TextMatch = {
+  page: PageId
+  layer: LayerId
+  text: string
+  count: number
 }
 
 /**  A text's character and paragraph values. */
@@ -1402,10 +1597,13 @@ export type Tool =
    */
   | 'magic_wand'
   | 'text'
+  | 'rectangle'
+  | 'ellipse'
   /**  Draws a text block, for a text detection missed. */
   | 'block'
   | 'draw'
   | 'eraser'
+  | 'bucket'
   | 'color_picker'
   | 'remove'
   /**
@@ -1521,180 +1719,250 @@ export type Wand = {
 
 export const commands = {
   listProjects: () =>
-    runner('list_projects', (options) => invoke<string[]>('list_projects', {}, options)),
+    runner('list_projects', (invokeOptions) =>
+      invoke<string[]>('list_projects', {}, invokeOptions),
+    ),
   /** Creates a project and opens it. */
   create: (name: string) =>
-    runner('create', (options) => invoke<null>('create', { name }, options)),
-  open: (name: string) => runner('open', (options) => invoke<null>('open', { name }, options)),
+    runner('create', (invokeOptions) => invoke<null>('create', { name }, invokeOptions)),
+  open: (name: string) =>
+    runner('open', (invokeOptions) => invoke<null>('open', { name }, invokeOptions)),
   /** Deletes a project, closing it first if it's the open one. */
   deleteProject: (name: string) =>
-    runner('delete_project', (options) => invoke<null>('delete_project', { name }, options)),
-  close: () => runner('close', (options) => invoke<null>('close', {}, options)),
+    runner('delete_project', (invokeOptions) =>
+      invoke<null>('delete_project', { name }, invokeOptions),
+    ),
+  close: () => runner('close', (invokeOptions) => invoke<null>('close', {}, invokeOptions)),
   /** The open project's name, for an interface that loaded after it opened. */
   getOpenProject: () =>
-    runner('get_open_project', (options) => invoke<string | null>('get_open_project', {}, options)),
+    runner('get_open_project', (invokeOptions) =>
+      invoke<string | null>('get_open_project', {}, invokeOptions),
+    ),
   /** The page the canvas shows. */
   getShownPage: () =>
-    runner('get_shown_page', (options) => invoke<PageId | null>('get_shown_page', {}, options)),
+    runner('get_shown_page', (invokeOptions) =>
+      invoke<PageId | null>('get_shown_page', {}, invokeOptions),
+    ),
   /** Shows `page` on the canvas, with `facing` beside it in a two-page spread. */
   show: (page: PageId, facing: FacingPage | null) =>
-    runner('show', (options) => invoke<null>('show', { page, facing }, options)),
+    runner('show', (invokeOptions) => invoke<null>('show', { page, facing }, invokeOptions)),
   query: (query: Query) =>
-    runner('query', (options) => invoke<Answer>('query', { query }, options)),
-  edit: (edit: Edit) => runner('edit', (options) => invoke<Change>('edit', { edit }, options)),
-  undo: () => runner('undo', (options) => invoke<null>('undo', {}, options)),
-  redo: () => runner('redo', (options) => invoke<null>('redo', {}, options)),
+    runner('query', (invokeOptions) => invoke<Answer>('query', { query }, invokeOptions)),
+  edit: (edit: Edit) =>
+    runner('edit', (invokeOptions) => invoke<Change>('edit', { edit }, invokeOptions)),
+  undo: () => runner('undo', (invokeOptions) => invoke<null>('undo', {}, invokeOptions)),
+  redo: () => runner('redo', (invokeOptions) => invoke<null>('redo', {}, invokeOptions)),
   /** Goes to the project as it was after `step` steps, as a click in Photoshop's History panel does; 0 is the project as it opened. */
-  goTo: (step: number) => runner('go_to', (options) => invoke<null>('go_to', { step }, options)),
+  goTo: (step: number) =>
+    runner('go_to', (invokeOptions) => invoke<null>('go_to', { step }, invokeOptions)),
   /** The page as it renders, `HEIGHT` pixels tall, or `WEBP_WIDEST` wide for a page too wide for that, as WebP: drawn twice as large and shrunk, as masks' edges are jagged drawn at that size. */
   getPageThumbnail: (page: PageId) =>
-    runner('get_page_thumbnail', (options) =>
-      invoke<ArrayBuffer>('get_page_thumbnail', { page }, options),
+    runner('get_page_thumbnail', (invokeOptions) =>
+      invoke<ArrayBuffer>('get_page_thumbnail', { page }, invokeOptions),
     ),
   /** Runs `stages` on `target`; each run's events go out as `pipeline`. */
   runPipeline: (target: Target, stages: Stage[]) =>
-    runner('run_pipeline', (options) => invoke<RunId>('run_pipeline', { target, stages }, options)),
+    runner('run_pipeline', (invokeOptions) =>
+      invoke<RunId>('run_pipeline', { target, stages }, invokeOptions),
+    ),
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
-    runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),
+    runner('stop_pipeline', (invokeOptions) => invoke<null>('stop_pipeline', {}, invokeOptions)),
   /** Unloads every model the pipeline loaded once the GPU's current call ends, freeing its memory as Photoshop's Edit → Purge frees memory; each loads again when a stage next needs it. */
-  unload: () => runner('unload', (options) => invoke<null>('unload', {}, options)),
+  unload: () => runner('unload', (invokeOptions) => invoke<null>('unload', {}, invokeOptions)),
   /** What every run told so far, for an interface that loaded late. */
   getPipelineEvents: () =>
-    runner('get_pipeline_events', (options) =>
-      invoke<PipelineEvent[]>('get_pipeline_events', {}, options),
+    runner('get_pipeline_events', (invokeOptions) =>
+      invoke<PipelineEvent[]>('get_pipeline_events', {}, invokeOptions),
     ),
   /** Runs `prompt` on the open project, in its conversation, in place of the run going, and answers the run's id at once; `on_event` hears the run's events and how it ended. The model connects inside the run, so closing the project stops a connection as it stops a run. */
   runAgent: (prompt: string, onEvent: Channel<AgentEvent>) =>
-    runner('run_agent', (options) => invoke<number>('run_agent', { prompt, onEvent }, options)),
+    runner('run_agent', (invokeOptions) =>
+      invoke<number>('run_agent', { prompt, onEvent }, invokeOptions),
+    ),
   stopAgent: (run: number) =>
-    runner('stop_agent', (options) => invoke<null>('stop_agent', { run }, options)),
+    runner('stop_agent', (invokeOptions) => invoke<null>('stop_agent', { run }, invokeOptions)),
   /** Starts the open project's conversation over, as a chat app's new chat does: the run going stops, and the next run begins a new conversation. */
-  resetAgent: () => runner('reset_agent', (options) => invoke<null>('reset_agent', {}, options)),
+  resetAgent: () =>
+    runner('reset_agent', (invokeOptions) => invoke<null>('reset_agent', {}, invokeOptions)),
   getPreferences: () =>
-    runner('get_preferences', (options) => invoke<Preferences>('get_preferences', {}, options)),
+    runner('get_preferences', (invokeOptions) =>
+      invoke<Preferences>('get_preferences', {}, invokeOptions),
+    ),
   /** Saves every section, hands each to its owner, and answers them as the file holds them now. */
   savePreferences: (preferences: Preferences) =>
-    runner('save_preferences', (options) =>
-      invoke<Preferences>('save_preferences', { preferences }, options),
+    runner('save_preferences', (invokeOptions) =>
+      invoke<Preferences>('save_preferences', { preferences }, invokeOptions),
     ),
   /** Koharu's own models, and each vendor's that has a key or a sign-in. */
-  listModels: () => runner('list_models', (options) => invoke<Model[]>('list_models', {}, options)),
+  listModels: () =>
+    runner('list_models', (invokeOptions) => invoke<Model[]>('list_models', {}, invokeOptions)),
   /** Every vendor Koharu lists models from, in its order. */
   listVendors: () =>
-    runner('list_vendors', (options) => invoke<Vendor[]>('list_vendors', {}, options)),
+    runner('list_vendors', (invokeOptions) => invoke<Vendor[]>('list_vendors', {}, invokeOptions)),
   /** Stores `vendor`'s API key, encrypted with the key the OS credential store keeps, or forgets it for `None`. */
   setApiKey: (vendor: string, key: string | null) =>
-    runner('set_api_key', (options) => invoke<null>('set_api_key', { vendor, key }, options)),
+    runner('set_api_key', (invokeOptions) =>
+      invoke<null>('set_api_key', { vendor, key }, invokeOptions),
+    ),
+  /** Whether the processing server's token is stored. */
+  hasServerToken: () =>
+    runner('has_server_token', (invokeOptions) =>
+      invoke<boolean>('has_server_token', {}, invokeOptions),
+    ),
+  /** Stores the processing server's token, encrypted as an API key is, or forgets it for `None`. */
+  setServerToken: (token: string | null) =>
+    runner('set_server_token', (invokeOptions) =>
+      invoke<null>('set_server_token', { token }, invokeOptions),
+    ),
   /** Signs in to `vendor`, one that signs in, in place of the sign-in waiting; `on_prompt` hears what the user must do. A stopped sign-in ends without one. */
   signIn: (vendor: string, onPrompt: Channel<SignInPrompt>) =>
-    runner('sign_in', (options) => invoke<null>('sign_in', { vendor, onPrompt }, options)),
+    runner('sign_in', (invokeOptions) =>
+      invoke<null>('sign_in', { vendor, onPrompt }, invokeOptions),
+    ),
   /** Stops the sign-in waiting for the user. */
-  stopSignIn: () => runner('stop_sign_in', (options) => invoke<null>('stop_sign_in', {}, options)),
+  stopSignIn: () =>
+    runner('stop_sign_in', (invokeOptions) => invoke<null>('stop_sign_in', {}, invokeOptions)),
   /** Signs out of `vendor`: the vendor revokes the sign-in, and Koharu deletes it. */
   signOut: (vendor: string) =>
-    runner('sign_out', (options) => invoke<null>('sign_out', { vendor }, options)),
+    runner('sign_out', (invokeOptions) => invoke<null>('sign_out', { vendor }, invokeOptions)),
   /** Every site the built-in extensions read. */
-  listSites: () => runner('list_sites', (options) => invoke<Site[]>('list_sites', {}, options)),
+  listSites: () =>
+    runner('list_sites', (invokeOptions) => invoke<Site[]>('list_sites', {}, invokeOptions)),
   /** The page of the site `site`'s search for `query` that `next` starts. */
   searchSite: (site: string, query: string, next: string | null) =>
-    runner('search_site', (options) =>
-      invoke<Listing>('search_site', { site, query, next }, options),
+    runner('search_site', (invokeOptions) =>
+      invoke<Listing>('search_site', { site, query, next }, invokeOptions),
     ),
   /** The page of the site `site`'s `catalog` that `next` starts. */
   browseSite: (site: string, catalog: Catalog, next: string | null) =>
-    runner('browse_site', (options) =>
-      invoke<Listing>('browse_site', { site, catalog, next }, options),
+    runner('browse_site', (invokeOptions) =>
+      invoke<Listing>('browse_site', { site, catalog, next }, invokeOptions),
     ),
   /** The series at `url`. */
   openSeries: (url: string) =>
-    runner('open_series', (options) => invoke<Opened>('open_series', { url }, options)),
+    runner('open_series', (invokeOptions) => invoke<Opened>('open_series', { url }, invokeOptions)),
   /** The cover at `url` of the series at `series`, through its extension, as sites refuse it to the main window's page. */
   getCover: (series: string, url: string) =>
-    runner('get_cover', (options) => invoke<ArrayBuffer>('get_cover', { series, url }, options)),
+    runner('get_cover', (invokeOptions) =>
+      invoke<ArrayBuffer>('get_cover', { series, url }, invokeOptions),
+    ),
   /** Opens the sign-in page of the site `site` in a window of its own, and answers once the user closes it, signed in or not; while it's open, another call brings it forward and answers at once. */
   signInSite: (site: string) =>
-    runner('sign_in_site', (options) => invoke<null>('sign_in_site', { site }, options)),
+    runner('sign_in_site', (invokeOptions) =>
+      invoke<null>('sign_in_site', { site }, invokeOptions),
+    ),
   signOutSite: (site: string) =>
-    runner('sign_out_site', (options) => invoke<null>('sign_out_site', { site }, options)),
+    runner('sign_out_site', (invokeOptions) =>
+      invoke<null>('sign_out_site', { site }, invokeOptions),
+    ),
   /** The account signed in to the site `site`, `None` when no one is. */
   getAccount: (site: string) =>
-    runner('get_account', (options) => invoke<Account | null>('get_account', { site }, options)),
+    runner('get_account', (invokeOptions) =>
+      invoke<Account | null>('get_account', { site }, invokeOptions),
+    ),
   /** Opens the chapter at `url` as the open project, and loads its pages into it, which `chapter` tells how far it went with; says how it reads. */
   readChapter: (url: string) =>
-    runner('read_chapter', (options) => invoke<Reading>('read_chapter', { url }, options)),
+    runner('read_chapter', (invokeOptions) =>
+      invoke<Reading>('read_chapter', { url }, invokeOptions),
+    ),
   listFonts: () =>
-    runner('list_fonts', (options) => invoke<FontFamily[]>('list_fonts', {}, options)),
+    runner('list_fonts', (invokeOptions) => invoke<FontFamily[]>('list_fonts', {}, invokeOptions)),
   /** `family`'s name set in it, as WebP. */
   getFontPreview: (family: string) =>
-    runner('get_font_preview', (options) =>
-      invoke<ArrayBuffer>('get_font_preview', { family }, options),
+    runner('get_font_preview', (invokeOptions) =>
+      invoke<ArrayBuffer>('get_font_preview', { family }, invokeOptions),
+    ),
+  /** Picks an image and fills the shapes `layers` with it, each tile at the image's own size from the shape's top-left, as Photoshop's pattern fill at 100%, in one undo step. */
+  fillWithPattern: (layers: LayerId[]) =>
+    runner('fill_with_pattern', (invokeOptions) =>
+      invoke<null>('fill_with_pattern', { layers }, invokeOptions),
     ),
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
-    runner('import', (options) => invoke<PageId | null>('import', { source }, options)),
-  /** Picks where the open project's pages go, and writes them there: `pages` alone, or every page when it's `None`, in the project's order. A picked folder already holding files of the kind the export writes is answered, with nothing written, as Lightroom's export asks before replacing one; given back as `destination`, the export writes into it. */
-  export: (pages: PageId[] | null, format: ExportFormat, destination: string | null) =>
-    runner('export', (options) =>
-      invoke<string | null>('export', { pages, format, destination }, options),
+    runner('import', (invokeOptions) => invoke<PageId | null>('import', { source }, invokeOptions)),
+  /** Picks a folder and writes `pages` of the open project there, in project order; `on_progress` hears each page written. `labels` names a PSD's layers the scene names nothing, in the interface's language. The project is the one open when this starts. A stopped export keeps the files it wrote and no unfinished archive. */
+  export: (
+    pages: PageId[],
+    options: ExportOptions,
+    labels: Labels,
+    onProgress: Channel<ExportProgress>,
+  ) =>
+    runner('export', (invokeOptions) =>
+      invoke<null>('export', { pages, options, labels, onProgress }, invokeOptions),
     ),
+  /** Stops the export writing after the page it's on. */
+  stopExport: () =>
+    runner('stop_export', (invokeOptions) => invoke<null>('stop_export', {}, invokeOptions)),
   /** Where the user's layout puts each US punctuation key, by `KeyboardEvent.code`: the key a shortcut on the US key takes instead, and what it types. Read on the main thread, whose layout its window's keys arrive in. */
   getKeyboard: () =>
-    runner('get_keyboard', (options) =>
-      invoke<{ [key in string]: Place }>('get_keyboard', {}, options),
+    runner('get_keyboard', (invokeOptions) =>
+      invoke<{ [key in string]: Place }>('get_keyboard', {}, invokeOptions),
     ),
   /** Every GPU the runtime found, best first, once it started on the best, which it does as Koharu launches, or failed to. */
   getHardware: () =>
-    runner('get_hardware', (options) => invoke<Gpu[]>('get_hardware', {}, options)),
+    runner('get_hardware', (invokeOptions) => invoke<Gpu[]>('get_hardware', {}, invokeOptions)),
   /** The canvas element's rectangle, or none while the interface lays out no canvas element. */
   setViewport: (viewport: Viewport | null) =>
-    runner('set_viewport', (options) => invoke<null>('set_viewport', { viewport }, options)),
+    runner('set_viewport', (invokeOptions) =>
+      invoke<null>('set_viewport', { viewport }, invokeOptions),
+    ),
   setTool: (tool: Tool) =>
-    runner('set_tool', (options) => invoke<null>('set_tool', { tool }, options)),
+    runner('set_tool', (invokeOptions) => invoke<null>('set_tool', { tool }, invokeOptions)),
   setBrush: (brush: Brush) =>
-    runner('set_brush', (options) => invoke<null>('set_brush', { brush }, options)),
+    runner('set_brush', (invokeOptions) => invoke<null>('set_brush', { brush }, invokeOptions)),
   setWand: (wand: Wand) =>
-    runner('set_wand', (options) => invoke<null>('set_wand', { wand }, options)),
+    runner('set_wand', (invokeOptions) => invoke<null>('set_wand', { wand }, invokeOptions)),
   setStamp: (stamp: Stamp) =>
-    runner('set_stamp', (options) => invoke<null>('set_stamp', { stamp }, options)),
+    runner('set_stamp', (invokeOptions) => invoke<null>('set_stamp', { stamp }, invokeOptions)),
   setColors: (colors: Colors) =>
-    runner('set_colors', (options) => invoke<null>('set_colors', { colors }, options)),
+    runner('set_colors', (invokeOptions) => invoke<null>('set_colors', { colors }, invokeOptions)),
   /** Whether the Story panel shows, and the text whose entry the pointer is on, which the canvas numbers and outlines. */
   setStory: (story: Story) =>
-    runner('set_story', (options) => invoke<null>('set_story', { story }, options)),
+    runner('set_story', (invokeOptions) => invoke<null>('set_story', { story }, invokeOptions)),
   /** Whether the page shows its scan alone, as Lightroom's Before view shows a photo without its edits. */
   setOriginal: (original: boolean) =>
-    runner('set_original', (options) => invoke<null>('set_original', { original }, options)),
+    runner('set_original', (invokeOptions) =>
+      invoke<null>('set_original', { original }, invokeOptions),
+    ),
   /** Whether the rulers show along the canvas's top and left, as Photoshop's View → Rulers. */
   setRulers: (rulers: boolean) =>
-    runner('set_rulers', (options) => invoke<null>('set_rulers', { rulers }, options)),
+    runner('set_rulers', (invokeOptions) => invoke<null>('set_rulers', { rulers }, invokeOptions)),
   /** The grid over the page, and whether a drag snaps to it. */
   setGrid: (grid: Grid) =>
-    runner('set_grid', (options) => invoke<null>('set_grid', { grid }, options)),
+    runner('set_grid', (invokeOptions) => invoke<null>('set_grid', { grid }, invokeOptions)),
   /** The type bar's character settings for the text being typed: the selected characters take them, or at a caret the next ones typed. */
   styleTyping: (patch: CharStyle) =>
-    runner('style_typing', (options) => invoke<null>('style_typing', { patch }, options)),
+    runner('style_typing', (invokeOptions) =>
+      invoke<null>('style_typing', { patch }, invokeOptions),
+    ),
   /** What the type bar's ruby field does to the text being typed: it opens on the selected characters, or on the base the caret is in, sets their ruby, and closes. */
   annotateTyping: (edit: RubyEdit) =>
-    runner('annotate_typing', (options) => invoke<null>('annotate_typing', { edit }, options)),
+    runner('annotate_typing', (invokeOptions) =>
+      invoke<null>('annotate_typing', { edit }, invokeOptions),
+    ),
   /** Fits the page in the canvas, as the fit shortcut does. */
-  fit: () => runner('fit', (options) => invoke<null>('fit', {}, options)),
+  fit: () => runner('fit', (invokeOptions) => invoke<null>('fit', {}, invokeOptions)),
   /** Zooms about the canvas's centre, `zoom` CSS pixels to a page pixel, as the status bar's slider sets it. */
   setZoom: (zoom: number) =>
-    runner('set_zoom', (options) => invoke<null>('set_zoom', { zoom }, options)),
+    runner('set_zoom', (invokeOptions) => invoke<null>('set_zoom', { zoom }, invokeOptions)),
   /** Puts the view upright, as Photoshop's Reset View and a double click on its Rotate View tool do. */
-  resetView: () => runner('reset_view', (options) => invoke<null>('reset_view', {}, options)),
+  resetView: () =>
+    runner('reset_view', (invokeOptions) => invoke<null>('reset_view', {}, invokeOptions)),
   /** The selection the Layers panel made. */
   select: (layers: LayerId[]) =>
-    runner('select', (options) => invoke<null>('select', { layers }, options)),
+    runner('select', (invokeOptions) => invoke<null>('select', { layers }, invokeOptions)),
   /** Moves the selection `dx` and `dy` page pixels with the Move tool, as Photoshop's arrow keys nudge it. */
   nudge: (dx: number, dy: number) =>
-    runner('nudge', (options) => invoke<null>('nudge', { dx, dy }, options)),
+    runner('nudge', (invokeOptions) => invoke<null>('nudge', { dx, dy }, invokeOptions)),
   /** Fills the area the marquee, the lasso, and the magic wand marked with `model` after `prompt`, or the inpainter's own prompt when there's none, as Photoshop's Generative Fill does with the model its bar shows; `None` while no area is marked. The model is this run's only, in the settings' place. */
   fill: (prompt: string | null, model: Inpainter) =>
-    runner('fill', (options) => invoke<RunId | null>('fill', { prompt, model }, options)),
+    runner('fill', (invokeOptions) =>
+      invoke<RunId | null>('fill', { prompt, model }, invokeOptions),
+    ),
   /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
-  deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),
+  deselect: () =>
+    runner('deselect', (invokeOptions) => invoke<null>('deselect', {}, invokeOptions)),
 }
 
 export const events = {
