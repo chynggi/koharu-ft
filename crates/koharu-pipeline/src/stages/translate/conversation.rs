@@ -64,7 +64,7 @@ pub(super) fn history(
             let keys = turn::keys(texts.len());
             let messages = [
                 Message::user(turn::numbered(&keys, &texts)),
-                Message::assistant(turn::numbered(&keys, &translations)),
+                Message::assistant(turn::answer(&keys, &translations)),
             ];
             Some(Exchange {
                 page: before,

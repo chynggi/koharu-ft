@@ -1,5 +1,7 @@
 //! A page's turn of the conversation.
 
+use std::io;
+
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use koharu_llm::{
     KOHARU, PromptError,
@@ -14,6 +16,7 @@ use koharu_llm::{
     },
 };
 use rig_memory::estimate_message_tokens;
+use serde::Serialize as _;
 use serde_json::{Map, Value, json};
 
 use super::{Conversation, Exchange};
@@ -266,14 +269,60 @@ pub(super) fn keys(count: usize) -> Vec<String> {
         .collect()
 }
 
-/// The page as a JSON object of `keys` to `texts`, a text a line, in order.
+/// The page as a JSON object of `keys` to `texts`, a text a line.
 pub(super) fn numbered(keys: &[String], texts: &[String]) -> String {
-    let lines = keys
-        .iter()
-        .zip(texts)
-        .map(|(key, text)| format!("  {}: {}", json!(key), json!(text)))
-        .collect::<Vec<_>>();
-    format!("{{\n{}\n}}", lines.join(",\n"))
+    format!("{:#}", object(keys, texts))
+}
+
+/// The answer of `translations` to `keys` as a local model writes one: on one
+/// line, with the separators koharu-llm's grammar holds it to (`grammar` in
+/// `local/wire.rs`), so the history never shows the model an answer laid out
+/// as it can't write one.
+pub(super) fn answer(keys: &[String], translations: &[String]) -> String {
+    let mut bytes = Vec::new();
+    let mut serializer = serde_json::Serializer::with_formatter(&mut bytes, Separators);
+    object(keys, translations)
+        .serialize(&mut serializer)
+        .expect("a JSON value writes to memory");
+    String::from_utf8(bytes).expect("serde_json writes UTF-8")
+}
+
+/// serde_json's compact form with the grammar's separators.
+struct Separators;
+
+impl serde_json::ser::Formatter for Separators {
+    fn begin_array_value<W: ?Sized + io::Write>(
+        &mut self,
+        out: &mut W,
+        first: bool,
+    ) -> io::Result<()> {
+        self.begin_object_key(out, first)
+    }
+
+    fn begin_object_key<W: ?Sized + io::Write>(
+        &mut self,
+        out: &mut W,
+        first: bool,
+    ) -> io::Result<()> {
+        match first {
+            true => Ok(()),
+            false => out.write_all(b", "),
+        }
+    }
+
+    fn begin_object_value<W: ?Sized + io::Write>(&mut self, out: &mut W) -> io::Result<()> {
+        out.write_all(b": ")
+    }
+}
+
+/// A JSON object of `keys` to `texts`.
+fn object(keys: &[String], texts: &[String]) -> Value {
+    Value::Object(
+        keys.iter()
+            .cloned()
+            .zip(texts.iter().cloned().map(Value::String))
+            .collect(),
+    )
 }
 
 /// An object with a string for each of `keys`. Every property is required,
