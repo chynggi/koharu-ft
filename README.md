@@ -32,16 +32,17 @@ Koharu introduces a local-first workflow for manga translation, utilizing the po
 
 ## Features
 
-- [Multi-format project management](https://koharu.rs/guides/projects) for raster images, archives, and PDFs with page sequencing
+- [Projects](https://koharu.rs/guides/projects) from PNG, JPEG, WebP, AVIF, and JPEG XL images, archives, and PDFs, with long webtoon strips cut into pages and embedded ICC profiles, such as Adobe RGB, converted to sRGB
+- [Gallery](https://koharu.rs/guides/gallery) for finding series on built-in manga sites and opening a chapter as a project
 - [Selective pipeline](https://koharu.rs/guides/processing) for detection, OCR, translation, and inpainting at page or project scope
-- [Detection and segmentation](https://koharu.rs/guides/processing) for panels, speech bubbles, text, and sound effects
-- [OCR](https://koharu.rs/models/vision) for Japanese, Chinese, Korean, and English manga text
+- [Detection, segmentation, and OCR](https://koharu.rs/models/vision) for panels, speech bubbles, text, and sound effects, reading Japanese, Chinese, Korean, and English manga text
 - [Local GGUF inference and hosted providers](https://koharu.rs/models/providers) for LLM translation, including ChatGPT, GitHub Copilot, and Grok sign-in
 - [Generative inpainting](https://koharu.rs/guides/cleanup) for source-text removal and artwork reconstruction
 - [Proofreading](https://koharu.rs/guides/review) for correcting OCR and translation output
-- [GPU-based canvas](https://koharu.rs/guides/canvas) for manual cleanup, text placement, and page composition
-- [Multilingual text shaping and layout](https://koharu.rs/guides/typesetting) with automatic fitting, font fallback, vertical CJK, and right-to-left text
-- [PNG, CBZ, PDF, and layered PSD export](https://koharu.rs/guides/export) for flattened delivery and layered editing
+- [GPU-based canvas](https://koharu.rs/guides/canvas) with Photoshop-style tools, from Lasso and Magic Wand to Clone Stamp, and pen pressure, for cleanup, text placement, and page composition
+- [Multilingual text shaping and layout](https://koharu.rs/guides/typesetting) with automatic fitting, font fallback, vertical CJK, ruby, and right-to-left text
+- [PNG, JPEG, WebP, AVIF, JPEG XL, CBZ, PDF, and layered PSD export](https://koharu.rs/guides/export) for flattened delivery and layered editing
+- [Reader](https://koharu.rs/guides/reader) for reading a project as a book, two pages at a time
 - [Agent-driven workflow](https://koharu.rs/agent/projects) with an [MCP server](https://koharu.rs/agent/setup) for AI agents
 
 ## Hardware Acceleration
@@ -117,7 +118,7 @@ Translation can use a local language model or a remote API.
 
 #### Uncensored Local Models
 
-[HauhauCS](https://huggingface.co/HauhauCS)'s uncensored Gemma 4 (E2B, E4B, 12B, 26B-A4B, 31B), Qwen 3.5 (2B, 4B, 9B), Qwen 3.6 (27B, 35B-A3B), and Qwen 3.8 (27B).
+[HauhauCS](https://huggingface.co/HauhauCS)'s uncensored Gemma 4 (E2B, E4B, 12B, 26B-A4B, 31B), Qwen 3.5 (2B, 4B, 9B), Qwen 3.6 (27B, 35B-A3B), Qwen 3.8 (27B), and Qwen 4 (35B-A3B).
 
 #### Cloud Providers (BYOK)
 
@@ -171,6 +172,8 @@ Platform dependencies and validation commands for local builds are listed in [De
 - [Rust](https://www.rust-lang.org/tools/install) 1.97.1 or later (Rust 2024 edition)
 - [Bun](https://bun.sh/) 1.3.14 or later
 - [LLVM](https://llvm.org/) 22.1.8 or later
+- [CMake](https://cmake.org/), and [Ninja](https://ninja-build.org/) on Windows
+- [NASM](https://www.nasm.us/) on x86-64
 
 ### Install dependencies
 

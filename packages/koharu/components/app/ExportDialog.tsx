@@ -22,8 +22,8 @@ import { Slider } from '@koharu/ui/components/slider'
 
 const DEFAULT_PATTERN = '{index:04}_{label}'
 
-const imageNames = { png: 'PNG', jpeg: 'JPEG', webp: 'WebP' } as const
-const extensions = { png: 'png', jpeg: 'jpg', webp: 'webp' } as const
+const imageNames = { png: 'PNG', jpeg: 'JPEG', webp: 'WebP', avif: 'AVIF', jxl: 'JPEG XL' } as const
+const extensions = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif', jxl: 'jxl' } as const
 
 /**
  * `naming::Template::parse`의 클라이언트 쪽 짝.
@@ -97,7 +97,11 @@ export function ExportDialog({
       ? 'png'
       : imageKind === 'jpeg'
         ? { jpeg: { quality } }
-        : { webp: { quality } }
+        : imageKind === 'webp'
+          ? { webp: { quality } }
+          : imageKind === 'avif'
+            ? { avif: { quality } }
+            : { jxl: { quality } }
 
   const preview = useMemo(() => previewPattern(pattern), [pattern])
   // 하위 폴더는 페이지마다 파일을 쓰는 형식이 둘일 때만 뜻이 있다. 아카이브는
@@ -181,7 +185,7 @@ export function ExportDialog({
             <p className='text-[11px] text-muted-foreground'>{t('export.cbzHint')}</p>
           </fieldset>
 
-          {/* 이미지 파일과 CBZ 항목이 함께 쓰는 형식, 그리고 JPEG·WebP의 품질. */}
+          {/* 이미지 파일과 CBZ 항목이 함께 쓰는 형식, 그리고 손실 형식의 품질(JPEG XL의 100은 무손실). */}
           <div className='grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-[12px]'>
             <span className='text-muted-foreground'>{t('export.imageFormat')}</span>
             <Choice

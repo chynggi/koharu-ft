@@ -143,6 +143,9 @@ impl Inpaint for PowerPaint {
 impl Inpaint for Flux3Klein {
     /// An edit of the window, its only reference, as Black Forest Labs and
     /// stable-diffusion.cpp publish the model's editing; neither inpaints it.
+    /// It edits the window at its own size, at most a megapixel rather than
+    /// upstream's 4, as the other edit models do: 1.7 took a 6 GB GPU holding
+    /// the other models two to three minutes a step (koharu-rs/koharu#2046).
     fn inference(
         &self,
         image: &RgbImage,
@@ -154,7 +157,10 @@ impl Inpaint for Flux3Klein {
             self,
             &[DynamicImage::ImageRgb8(image.clone())],
             prompt,
-            &flux3_klein::GenerateOptions::default(),
+            &flux3_klein::GenerateOptions {
+                max_reference_pixels: 1024 * 1024,
+                ..flux3_klein::GenerateOptions::default()
+            },
         )?
         .into_iter()
         .next()

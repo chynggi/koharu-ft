@@ -80,9 +80,15 @@ impl Library {
             .with_context(|| format!("failed to open {}", path.display()))
     }
 
+    /// Whether there's a project `name`, as a file or an old folder `open`
+    /// upgrades.
+    pub fn exists(&self, name: &str) -> Result<bool> {
+        Ok(self.path(name)?.try_exists()? || self.old_folder(name).is_some())
+    }
+
     /// The project `name`, created when there's none.
     pub fn open_or_create(&self, name: &str) -> Result<Session> {
-        if self.path(name)?.exists() || self.old_folder(name).is_some() {
+        if self.exists(name)? {
             self.open(name)
         } else {
             self.create(name)

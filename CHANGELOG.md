@@ -1,3 +1,77 @@
+## [0.123.1](https://github.com/koharu-rs/koharu/compare/0.123.0..0.123.1) - 2026-12-17
+
+### 🐛 Bug Fixes
+
+- *(canvas)* Make the drawn box the text block again, without running detection in it (reverts 8234d3a4 and be2aa3b3) - ([6e7ed43](https://github.com/koharu-rs/koharu/commit/6e7ed43ab5bccae93780a34dd159eb1c5f497695))
+- *(desktop)* Show the window once the interface is drawn on it, so it no longer opens black, and keep one starting screen until the open project is read - ([de38f89](https://github.com/koharu-rs/koharu/commit/de38f893436365deb36bce61c729b79d489fb49e))
+
+## [0.123.0](https://github.com/koharu-rs/koharu/compare/0.122.5..0.123.0) - 2026-12-15
+
+### ⛰️  Features
+
+- *(llm)* Add Qwen 4 35B A3B Uncensored - ([b95750b](https://github.com/koharu-rs/koharu/commit/b95750b2e685cd13c0203f934f5bd65789c9526d))
+
+### 📚 Documentation
+
+- List the uncensored local models by size - ([97865d0](https://github.com/koharu-rs/koharu/commit/97865d034916e892ef8a84e8f754f0c2204b6def))
+
+## [0.122.5](https://github.com/koharu-rs/koharu/compare/0.122.4..0.122.5) - 2026-12-15
+
+### 🐛 Bug Fixes
+
+- *(translate)* Ask a page again when its answer leaves a text blank - ([efbb184](https://github.com/koharu-rs/koharu/commit/efbb1842614f659b739e295cec1e0bb175faec31))
+
+## [0.122.4](https://github.com/koharu-rs/koharu/compare/0.122.3..0.122.4) - 2026-12-15
+
+### 🐛 Bug Fixes
+
+- *(desktop)* Keep input off the closing browser when CEF's frames fall back to software, so the window no longer ignores every click and key ([#2047](https://github.com/koharu-rs/koharu/issues/2047)) - ([9ee491e](https://github.com/koharu-rs/koharu/commit/9ee491e3ee5c8ce3d0cbdacb80967653144eb027))
+- *(inpaint)* Draw FLUX.3 Klein's windows at a megapixel at most, as the other edit models do ([#2046](https://github.com/koharu-rs/koharu/issues/2046)) - ([c161b78](https://github.com/koharu-rs/koharu/commit/c161b78e67648963f7908ab821b9e0214e27a17b))
+- *(llm)* Drop the repeat penalty from the general local models, so translation no longer leaves texts blank - ([ee924be](https://github.com/koharu-rs/koharu/commit/ee924be60d47ef36aeeec1db58ff577baf713569))
+
+## [0.122.3](https://github.com/koharu-rs/koharu/compare/0.122.2..0.122.3) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(canvas)* Run only detection in a text block box and add the box where it finds none - ([be2aa3b](https://github.com/koharu-rs/koharu/commit/be2aa3b3ebbc3bd69b266129cb467d19e27ee95d))
+
+## [0.122.2](https://github.com/koharu-rs/koharu/compare/0.122.1..0.122.2) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(canvas)* Run detection and the other stages in a text block box - ([8234d3a](https://github.com/koharu-rs/koharu/commit/8234d3a43a87036ae78ef02043ec4d68537cad8f))
+
+## [0.122.1](https://github.com/koharu-rs/koharu/compare/0.122.0..0.122.1) - 2026-12-14
+
+### ⚡ Performance
+
+- *(gallery)* Download pages concurrently and reopen existing projects as-is - ([efebacd](https://github.com/koharu-rs/koharu/commit/efebacdd2a19ef152e63729329e9f261d170e639))
+
+## [0.122.0](https://github.com/koharu-rs/koharu/compare/0.121.6..0.122.0) - 2026-12-14
+
+### ⛰️  Features
+
+- *(export)* Write JPEG XL pages - ([ef4599e](https://github.com/koharu-rs/koharu/commit/ef4599e3177125432831bc16674fd6f5326fe2b9))
+- *(export)* Write AVIF pages - ([5996894](https://github.com/koharu-rs/koharu/commit/5996894eddb0842035538abbf699b07634d25598))
+- *(import)* Open AVIF and JPEG XL pages - ([391480d](https://github.com/koharu-rs/koharu/commit/391480d5049726c7991cbac3b3e59875c2593332))
+
+### 📚 Documentation
+
+- Fold OCR into the detection feature - ([b3663a1](https://github.com/koharu-rs/koharu/commit/b3663a1f33b129f9c8483df0fa6c652c474f0e92))
+- Fold pens and ICC into the canvas and projects features - ([71c9158](https://github.com/koharu-rs/koharu/commit/71c91586e47de98d44e5418adba347450bf6586b))
+- List pen support and ICC color management - ([e3d1d4d](https://github.com/koharu-rs/koharu/commit/e3d1d4d8a3b38127667c8e170766683749f4c665))
+- List AVIF and JPEG XL, the gallery and the reader, and the CMake and NASM builds need - ([dca6e79](https://github.com/koharu-rs/koharu/commit/dca6e797293243bae550ef998f40fff926bbe254))
+
+## [0.121.6](https://github.com/koharu-rs/koharu/compare/0.121.5..0.121.6) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- *(pipeline)* Write the translation history's answers in the one-line layout the local grammar allows - ([847ffa1](https://github.com/koharu-rs/koharu/commit/847ffa14b566c167722e2b6f93f277fc0972fcf6))
+
+### 🚜 Refactor
+
+- *(pipeline)* Move the translation history's answer writer from koharu-llm into the translate stage - ([25f2d13](https://github.com/koharu-rs/koharu/commit/25f2d135e33e143401ce05fa6069b71e610928b8))
+
 ## [0.121.5](https://github.com/koharu-rs/koharu/compare/0.121.4..0.121.5) - 2026-12-13
 
 ### 🐛 Bug Fixes

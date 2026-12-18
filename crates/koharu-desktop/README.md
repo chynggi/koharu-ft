@@ -64,21 +64,24 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
   install's folder too, and debug builds use it, so they share a per-user
   install's projects.
 - **Import** makes a page of each image, of each image in a ZIP, CBZ, RAR, or
-  CBR archive, and of each page of a PDF, in name order. Every page is drawn,
+  CBR archive, and of each page of a PDF, in name order. AVIF and JPEG XL,
+  which `image` can't decode, open through its decoding hooks, registered as
+  the app starts, so every reader of a page opens them. Every page is drawn,
   read, and exported as sRGB, so an image whose file embeds a colour profile
   is converted from it, and one with none, or with one that isn't valid, is
   taken as sRGB, as a browser treats a tagged and an untagged image [CSS
-  Color 4].
+  Color 4]. An AVIF's profile isn't read, since avif-parse doesn't give it.
 - **Opening files.** A double-clicked `.khr` opens where it is, as Photoshop
   opens a document, and an image, CBZ, CBR, or PDF opened with Koharu
   imports, into the project named after it when none is open; one that fails
   shows only in the log. The installers make `.khr` Koharu's own and add
   Koharu to the others' Open With list, leaving their default app as it was.
-- **Export** writes every page, or the selected ones, as PNG, JPEG, WebP, or
-  PSD files in a folder, named by a filename pattern, and as a CBZ of the
-  images or a PDF there, named after the project. A PNG holds only the
-  channels its page needs, gray or RGB when they hold it exactly; JPEG and
-  WebP take the quality the interface asks for. A PDF's pages are lossless
+- **Export** writes every page, or the selected ones, as PNG, JPEG, WebP,
+  AVIF, JPEG XL, or PSD files in a folder, named by a filename pattern, and as
+  a CBZ of the images or a PDF there, named after the project. A PNG holds
+  only the channels its page needs, gray or RGB when they hold it exactly; the
+  other images take the quality the interface asks for, and JPEG XL's 100 is
+  lossless, as `cjxl -q 100` is. A PDF's pages are lossless
   images at 300 DPI, which import renders PDFs at, so a page comes back with
   the same pixels. A page the project doesn't have fails an export before
   anything is written, and a missing folder is made. An export started while

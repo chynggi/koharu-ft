@@ -626,8 +626,8 @@ export type Image = {
 }
 
 /**
- *  How a flattened page is written: PNG's without loss, JPEG's and WebP's at
- *  a quality from 1 to 100.
+ *  How a flattened page is written: PNG's without loss, the others at a
+ *  quality from 1 to 100, where JPEG XL's 100 is lossless.
  */
 export type ImageFormat =
   | 'png'
@@ -635,12 +635,22 @@ export type ImageFormat =
       jpeg: {
         quality: number
       }
-    } & { webp?: never })
+    } & { avif?: never; jxl?: never; webp?: never })
   | ({
       webp: {
         quality: number
       }
-    } & { jpeg?: never })
+    } & { avif?: never; jpeg?: never; jxl?: never })
+  | ({
+      avif: {
+        quality: number
+      }
+    } & { jpeg?: never; jxl?: never; webp?: never })
+  | ({
+      jxl: {
+        quality: number
+      }
+    } & { avif?: never; jpeg?: never; webp?: never })
 
 export type ImportSource =
   | 'files'

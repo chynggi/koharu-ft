@@ -10,7 +10,7 @@ import ClientOnly from '@/components/ClientOnly'
 import { hear } from '@/lib/events'
 import '@/lib/forkPreferences'
 import i18n from '@/lib/i18n'
-import { queryClient } from '@/lib/queries'
+import { queryClient, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import { Toaster } from '@koharu/ui/components/toast'
 import { TooltipProvider } from '@koharu/ui/components/tooltip'
@@ -54,15 +54,18 @@ export function Providers({ children }: { children: ReactNode }) {
   )
 }
 
+/** Shows the starting screen until the open project is read, which waits for the desktop to be
+ * heard, so no change is missed in between. */
 function StartupBoundary({ children }: { children: ReactNode }) {
   const initialized = useKoharuStore((state) => state.initialized)
-  return initialized ? (
+  const project = useProject(initialized).data
+  if (!initialized || project === undefined) return <StartupView />
+
+  return (
     <>
       {children}
       <Updater />
     </>
-  ) : (
-    <StartupView />
   )
 }
 

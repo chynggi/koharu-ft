@@ -1,7 +1,8 @@
-//! Export: pages as PNG, JPEG, WebP, or PSD files in a folder, and as a CBZ
-//! of those images or a PDF there, named by a filename pattern. As images,
-//! the pages a long strip was cut into go out as that strip again. The menu
-//! picks the folder in a dialog, and the agent's `export` tool is told.
+//! Export: pages as PNG, JPEG, WebP, AVIF, JPEG XL, or PSD files in a folder,
+//! and as a CBZ of those images or a PDF there, named by a filename pattern.
+//! As images, the pages a long strip was cut into go out as that strip again.
+//! The menu picks the folder in a dialog, and the agent's `export` tool is
+//! told.
 
 use std::{
     collections::HashSet,
@@ -16,13 +17,15 @@ use std::{
 use anyhow::{Context as _, anyhow, ensure};
 use fs_err::File;
 use image::{
-    DynamicImage, Rgba, RgbaImage,
+    ColorType, DynamicImage, Rgba, RgbaImage,
     codecs::{
+        avif::AvifEncoder,
         jpeg::JpegEncoder,
         png::{CompressionType, FilterType, PngEncoder},
     },
     imageops,
 };
+use jxl_codec::{Channels, EncodeOptions, Quality, Samples};
 use koharu_agent::{failed, schema};
 use koharu_psd::Labels;
 use koharu_renderer::Renderer;
@@ -67,8 +70,8 @@ pub struct ExportOptions {
     pub subfolders: bool,
 }
 
-/// How a flattened page is written: PNG's without loss, JPEG's and WebP's at
-/// a quality from 1 to 100.
+/// How a flattened page is written: PNG's without loss, the others at a
+/// quality from 1 to 100, where JPEG XL's 100 is lossless.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Type, JsonSchema)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImageFormat {
@@ -81,6 +84,14 @@ pub enum ImageFormat {
         #[schemars(range(min = 1, max = 100))]
         quality: u8,
     },
+    Avif {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
+    Jxl {
+        #[schemars(range(min = 1, max = 100))]
+        quality: u8,
+    },
 }
 
 impl ImageFormat {
@@ -89,20 +100,31 @@ impl ImageFormat {
             Self::Png => "png",
             Self::Jpeg { .. } => "jpg",
             Self::Webp { .. } => "webp",
+            Self::Avif { .. } => "avif",
+            Self::Jxl { .. } => "jxl",
         }
     }
 
-    /// Fails for an image larger than the format holds: JPEG's sides are 16
-    /// bits, and libwebp's `WEBP_MAX_DIMENSION` is 16383.
+    /// Fails for an image larger than the format holds or than its readers
+    /// open: JPEG's sides are 16 bits; libwebp's `WEBP_MAX_DIMENSION` is
+    /// 16383; libavif opens 32768 pixels a side and 16384² in all by
+    /// default, as browsers and viewers do; and JPEG XL's codestream level
+    /// 5, which every decoder reads, holds 2¹⁸ a side and 2²⁸ in all.
     fn check(self, width: u32, height: u32) -> anyhow::Result<()> {
-        let (name, largest) = match self {
+        let (name, largest, most) = match self {
             Self::Png => return Ok(()),
-            Self::Jpeg { .. } => ("JPEG", 65_535),
-            Self::Webp { .. } => ("WebP", 16_383),
+            Self::Jpeg { .. } => ("JPEG", 65_535, u64::MAX),
+            Self::Webp { .. } => ("WebP", 16_383, u64::MAX),
+            Self::Avif { .. } => ("AVIF", 32_768, 16_384 * 16_384),
+            Self::Jxl { .. } => ("JPEG XL", 1 << 18, 1 << 28),
         };
         ensure!(
             width.max(height) <= largest,
             "a {name} image is at most {largest} pixels a side, and this one is {width}×{height}"
+        );
+        ensure!(
+            u64::from(width) * u64::from(height) <= most,
+            "a {name} image holds at most {most} pixels, and this one is {width}×{height}"
         );
         Ok(())
     }
@@ -146,6 +168,41 @@ impl ImageFormat {
                     .encode_simple(false, quality.into())
                     .map_err(|error| anyhow!("libwebp failed with {error:?}"))?
                     .to_vec();
+            }
+            // rav1e's speed 4 of 1 (slowest, smallest) to 10, cavif's default.
+            Self::Avif { quality } => {
+                let encoder = AvifEncoder::new_with_speed_quality(&mut bytes, 4, quality);
+                if image.pixels().all(|pixel| pixel[3] == u8::MAX) {
+                    opaque(image).write_with_encoder(encoder)?
+                } else {
+                    image.write_with_encoder(encoder)?
+                }
+            }
+            Self::Jxl { quality } => {
+                let (width, height) = image.dimensions();
+                let image = if image.pixels().all(|pixel| pixel[3] == u8::MAX) {
+                    opaque(image)
+                } else {
+                    DynamicImage::ImageRgba8(image)
+                };
+                let channels = match image.color() {
+                    ColorType::L8 => Channels::Gray,
+                    ColorType::Rgb8 => Channels::Rgb,
+                    _ => Channels::Rgba,
+                };
+                // 100 is lossless, as `cjxl -q 100` is; libjxl's distance 0
+                // still goes through XYB.
+                let quality = match quality {
+                    100 => Quality::Lossless,
+                    q => Quality::Distance(jxl_codec::distance_from_quality(f32::from(q))),
+                };
+                bytes = jxl_codec::encode(
+                    &jxl_codec::Image::new(width, height, channels, Samples::U8(image.as_bytes())),
+                    &EncodeOptions {
+                        quality,
+                        ..EncodeOptions::default()
+                    },
+                )?;
             }
         }
         Ok(bytes)
@@ -288,9 +345,9 @@ impl Tool for Export {
 
     fn description(&self) -> String {
         "Write the project's pages, or some of them, into a folder on this machine as the \
-         editor's export does: PNG, JPEG, WebP, or layered PSD files named by a pattern, and a \
-         CBZ of the images or a PDF. Replaces the files already there, and stops an export \
-         already writing. Answers the files written, relative to the folder."
+         editor's export does: PNG, JPEG, WebP, AVIF, JPEG XL, or layered PSD files named by a \
+         pattern, and a CBZ of the images or a PDF. Replaces the files already there, and stops \
+         an export already writing. Answers the files written, relative to the folder."
             .to_owned()
     }
 
