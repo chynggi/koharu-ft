@@ -99,6 +99,9 @@
       "width": "Basamak sayısı bir sayı olmalı."
     },
     "quality": "Kalite",
+    "replace": "Değiştir",
+    "replaceDescription": "{{folder}} içinde bu türde dosyalar zaten var. Dışa aktarılan dosyalar aynı adlı dosyaların yerini alır ve bu geri alınamaz.",
+    "replaceTitle": "Aynı adlı dosyalar değiştirilsin mi?",
     "scope": "Sayfalar",
     "scopeAll": "Tüm sayfalar ({{count}})",
     "scopeSelected": "Seçili ({{count}})",

@@ -99,6 +99,9 @@
       "width": "位数必须为数字。"
     },
     "quality": "质量",
+    "replace": "替换",
+    "replaceDescription": "{{folder}} 中已有此格式的文件。导出的文件会替换同名文件，且无法撤销。",
+    "replaceTitle": "替换同名文件？",
     "scope": "页面",
     "scopeAll": "全部页面（{{count}}）",
     "scopeSelected": "所选页面（{{count}}）",

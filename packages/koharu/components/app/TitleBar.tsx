@@ -36,6 +36,16 @@ import {
   type PageId,
 } from '@koharu/ipc/protocol'
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@koharu/ui/components/alert-dialog'
+import {
   Menubar,
   MenubarCheckboxItem,
   MenubarContent,
@@ -88,13 +98,16 @@ export function TitleBar() {
   const editing = !settingsOpen && !reading
   const { importPages, importing } = useImportPages()
   const setExporting = useKoharuStore((state) => state.setExporting)
+  // An export the folder it was to go into stopped, since that holds files of a kind it writes.
+  const [replacing, setReplacing] = useState<ExportRequest | null>(null)
   const exportProject = useMutation({
-    mutationFn: async ({ chosen, options }: { chosen: PageId[]; options: ExportOptions }) => {
+    mutationFn: async ({ chosen, options, destination }: ExportRequest) => {
       setExporting({ completed: 0, total: chosen.length })
       const progress = new Channel<ExportProgress>()
       progress.onmessage = setExporting
       try {
-        await commands.export(chosen, options, psdLabels, progress)
+        const holding = await commands.export(chosen, options, psdLabels, destination, progress)
+        if (holding !== null) setReplacing({ chosen, options, destination: holding })
       } finally {
         setExporting(null)
       }
@@ -483,11 +496,37 @@ export function TitleBar() {
         onOpenChange={setExportOpen}
         pages={pages.map((page) => page.id)}
         selected={exportable}
-        onStart={(chosen, options) => exportProject.mutate({ chosen, options })}
+        onStart={(chosen, options) => exportProject.mutate({ chosen, options, destination: null })}
       />
+      {/* Asks before an export replaces the files a folder holds, as Lightroom's export asks
+          what to do with existing files. */}
+      <AlertDialog open={replacing !== null} onOpenChange={(open) => !open && setReplacing(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('export.replaceTitle')}</AlertDialogTitle>
+            <AlertDialogDescription className='wrap-anywhere'>
+              {t('export.replaceDescription', { folder: replacing?.destination })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('export.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (replacing) exportProject.mutate(replacing)
+                setReplacing(null)
+              }}
+            >
+              {t('export.replace')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }
+
+/** An export's pages and options, and the folder the user agreed to export into, if any. */
+type ExportRequest = { chosen: PageId[]; options: ExportOptions; destination: string | null }
 
 /** A shortcut's key as the user set it, named by what the user's layout types on it; the menu
  * mounts it as it opens, which reads the layout again. */

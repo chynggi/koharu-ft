@@ -99,6 +99,9 @@
       "width": "位數必須為數字。"
     },
     "quality": "品質",
+    "replace": "取代",
+    "replaceDescription": "{{folder}} 中已有此格式的檔案。匯出的檔案會取代同名檔案，且無法復原。",
+    "replaceTitle": "取代同名檔案？",
     "scope": "頁面",
     "scopeAll": "全部頁面（{{count}}）",
     "scopeSelected": "所選頁面（{{count}}）",

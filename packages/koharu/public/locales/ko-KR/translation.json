@@ -99,6 +99,9 @@
       "width": "자릿수는 숫자여야 합니다."
     },
     "quality": "품질",
+    "replace": "바꾸기",
+    "replaceDescription": "{{folder}}에 이 형식의 파일이 이미 있습니다. 내보낸 파일이 이름이 같은 파일을 바꾸며, 되돌릴 수 없습니다.",
+    "replaceTitle": "이름이 같은 파일을 바꿀까요?",
     "scope": "페이지",
     "scopeAll": "전체 페이지 ({{count}})",
     "scopeSelected": "선택한 페이지 ({{count}})",

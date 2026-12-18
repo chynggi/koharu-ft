@@ -231,11 +231,13 @@ pub struct ExportProgress {
 /// The export writing, which `stop_export` stops after the page it's on.
 static EXPORTING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 
-/// Picks a folder and writes `pages` of the open project there, in project
-/// order; `on_progress` hears each page written. `labels` names a PSD's
-/// layers the scene names nothing, in the interface's language. The project
-/// is the one open when this starts. A stopped export keeps the files it
-/// wrote and no unfinished archive.
+/// Picks a folder, or takes `destination`, the one the user agreed to export
+/// into, and writes `pages` of the open project there, in project order;
+/// `on_progress` hears each page written. `labels` names a PSD's layers the
+/// scene names nothing, in the interface's language. The project is the one
+/// open when this starts. A stopped export keeps the files it wrote and no
+/// unfinished archive. A picked folder already holding files of a kind the
+/// export writes is answered back unwritten, so the interface asks first.
 #[tauri::command]
 #[specta::specta]
 pub async fn export(
@@ -244,8 +246,9 @@ pub async fn export(
     pages: Vec<PageId>,
     options: ExportOptions,
     labels: Labels,
+    destination: Option<PathBuf>,
     on_progress: Channel<ExportProgress>,
-) -> Result<()> {
+) -> Result<Option<PathBuf>> {
     let (name, session) = {
         let project = app.project.lock();
         let project = project.as_ref().context("no project is open")?;
@@ -255,13 +258,22 @@ pub async fn export(
     if options.formats.is_empty() || pages.is_empty() {
         return Err(anyhow::anyhow!("an export needs a format and a page").into());
     }
-    let Some(folder) = rfd::AsyncFileDialog::new()
-        .set_parent(&window)
-        .pick_folder()
-        .await
-        .map(|picked| picked.path().to_owned())
-    else {
-        return Ok(());
+    let folder = match destination {
+        Some(folder) => folder,
+        None => {
+            let Some(folder) = rfd::AsyncFileDialog::new()
+                .set_parent(&window)
+                .pick_folder()
+                .await
+                .map(|picked| picked.path().to_owned())
+            else {
+                return Ok(None);
+            };
+            if holds_files(&folder, &name, &options)? {
+                return Ok(Some(folder));
+            }
+            folder
+        }
     };
     // What's being typed is exported too.
     app.screen.finish_typing(Arc::clone(&app)).await;
@@ -286,7 +298,45 @@ pub async fn export(
     .await;
     finish(&going);
     written??;
-    Ok(())
+    Ok(None)
+}
+
+/// Whether `folder` already holds files of a kind the export writes where it
+/// writes them: page images or PSDs, or the CBZ or PDF named after the
+/// project. After upstream's check of the folder's files before an export
+/// (koharu-rs/koharu a6eb9734), as Lightroom's export asks what to do with
+/// existing files.
+fn holds_files(folder: &Path, name: &str, options: &ExportOptions) -> anyhow::Result<bool> {
+    let formats = &options.formats;
+    let image_files = formats.contains(&ExportFormat::Images);
+    let psd_files = formats.contains(&ExportFormat::Psd);
+    let holds = |kind: &str| -> anyhow::Result<bool> {
+        let directory = match options.subfolders && image_files && psd_files {
+            true => folder.join(kind),
+            false => folder.to_owned(),
+        };
+        if !directory.is_dir() {
+            return Ok(false);
+        }
+        Ok(fs_err::read_dir(directory)?.flatten().any(|entry| {
+            entry
+                .path()
+                .extension()
+                .is_some_and(|its| its.eq_ignore_ascii_case(kind))
+        }))
+    };
+    Ok((image_files && holds(options.image.extension())?)
+        || (psd_files && holds("psd")?)
+        || (formats.contains(&ExportFormat::Cbz) && project_file(folder, name, "cbz").exists())
+        || (formats.contains(&ExportFormat::Pdf) && project_file(folder, name, "pdf").exists()))
+}
+
+/// The CBZ or PDF an export writes into `folder`, named after the project.
+fn project_file(folder: &Path, name: &str, extension: &str) -> PathBuf {
+    folder.join(match sanitize_filename::sanitize(name.trim()) {
+        stem if stem.is_empty() => format!("project.{extension}"),
+        stem => format!("{stem}.{extension}"),
+    })
 }
 
 /// Stops the export writing after the page it's on.
@@ -468,22 +518,16 @@ impl Job<'_> {
         }
         let image_folder = image_files.then(|| directory(extension)).transpose()?;
         let psd_folder = psd_files.then(|| directory("psd")).transpose()?;
-        let project_file = |extension: &str| {
-            folder.join(match sanitize_filename::sanitize(name.trim()) {
-                stem if stem.is_empty() => format!("project.{extension}"),
-                stem => format!("{stem}.{extension}"),
-            })
-        };
         let archive_path = formats
             .contains(&ExportFormat::Cbz)
-            .then(|| project_file("cbz"));
+            .then(|| project_file(folder, name, "cbz"));
         let mut archive = archive_path
             .as_ref()
             .map(|path| anyhow::Ok(::zip::ZipWriter::new(File::create(path)?)))
             .transpose()?;
         let pdf_path = formats
             .contains(&ExportFormat::Pdf)
-            .then(|| project_file("pdf"));
+            .then(|| project_file(folder, name, "pdf"));
         let mut pdf_document = pdf_path.is_some().then(Document::new);
         let total = u32::try_from(runs.iter().map(|run| run.pages.len()).sum::<usize>())
             .unwrap_or(u32::MAX);

@@ -87,7 +87,8 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
   anything is written, and a missing folder is made. An export started while
   another writes stops that one after the page it's on, so two never write the
   same file; a stopped export keeps the files it wrote and no unfinished
-  archive.
+  archive. A picked folder already holding files of a kind the export writes
+  is asked about before anything is written; the agent's export isn't.
 - **The agent's import and export.** The app adds `import` and `export` to the
   agent's tools, so the in-app agent and MCP clients have them alike. Import
   adds files and folders as dropping them on the window does. Export takes the

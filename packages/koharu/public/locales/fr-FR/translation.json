@@ -99,6 +99,9 @@
       "width": "Le nombre de chiffres doit être un nombre."
     },
     "quality": "Qualité",
+    "replace": "Remplacer",
+    "replaceDescription": "{{folder}} contient déjà des fichiers de ce type. Les fichiers exportés remplacent ceux qui portent le même nom, de façon irréversible.",
+    "replaceTitle": "Remplacer les fichiers portant le même nom ?",
     "scope": "Pages",
     "scopeAll": "Toutes les pages ({{count}})",
     "scopeSelected": "Sélection ({{count}})",

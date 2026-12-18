@@ -99,6 +99,9 @@
       "width": "The digit count has to be a number."
     },
     "quality": "Quality",
+    "replace": "Replace",
+    "replaceDescription": "{{folder}} already holds files of this type. Exported files replace any with the same names, and that can’t be undone.",
+    "replaceTitle": "Replace files with the same names?",
     "scope": "Pages",
     "scopeAll": "All pages ({{count}})",
     "scopeSelected": "Selected ({{count}})",
