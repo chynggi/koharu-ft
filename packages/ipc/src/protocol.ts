@@ -1891,15 +1891,20 @@ export const commands = {
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
     runner('import', (invokeOptions) => invoke<PageId | null>('import', { source }, invokeOptions)),
-  /** Picks a folder and writes `pages` of the open project there, in project order; `on_progress` hears each page written. `labels` names a PSD's layers the scene names nothing, in the interface's language. The project is the one open when this starts. A stopped export keeps the files it wrote and no unfinished archive. */
+  /** Picks a folder, or takes `destination`, the one the user agreed to export into, and writes `pages` of the open project there, in project order; `on_progress` hears each page written. `labels` names a PSD's layers the scene names nothing, in the interface's language. The project is the one open when this starts. A stopped export keeps the files it wrote and no unfinished archive. A picked folder already holding files of a kind the export writes is answered back unwritten, so the interface asks first. */
   export: (
     pages: PageId[],
     options: ExportOptions,
     labels: Labels,
+    destination: string | null,
     onProgress: Channel<ExportProgress>,
   ) =>
     runner('export', (invokeOptions) =>
-      invoke<null>('export', { pages, options, labels, onProgress }, invokeOptions),
+      invoke<string | null>(
+        'export',
+        { pages, options, labels, destination, onProgress },
+        invokeOptions,
+      ),
     ),
   /** Stops the export writing after the page it's on. */
   stopExport: () =>
