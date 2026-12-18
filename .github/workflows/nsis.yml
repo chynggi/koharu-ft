@@ -38,7 +38,8 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            nasm
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - uses: Swatinem/rust-cache@v2
@@ -74,7 +75,8 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            nasm
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.bindings.outputs.sha }}
@@ -105,6 +107,10 @@ jobs:
         uses: momo5502/install-llvm-action@7372aab026498959cff47c82953ba378477d4b00
         with:
           version: '22.1.8'
+      # rav1d and rav1e, which decode and encode AVIF, assemble their x86 code
+      # with NASM; rav1e's CI installs it this way.
+      - name: Install NASM
+        uses: ilammy/setup-nasm@v1
       # Its postinstall installs the pinned tauri-cli.
       - run: bun install
       - name: Build the NSIS installer
