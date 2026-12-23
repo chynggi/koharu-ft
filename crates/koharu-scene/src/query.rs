@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::{
-    Background, History, Layer, LayerId, Meta, Page, PageId, ProjectId, Result, Session, Size,
+    Background, Content, History, Layer, LayerId, Meta, Page, PageId, Project, ProjectId, Result,
+    Role, Session, Size,
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, JsonSchema)]
@@ -24,12 +25,9 @@ pub enum Query {
     /// List the texts a reader sees on a page, in reading order: each block
     /// and text layer that shows.
     GetStory { page: PageId },
-    /// Find literal text in translations and text layers across the project.
-    FindText {
-        text: String,
-        #[serde(default)]
-        match_case: bool,
-    },
+    /// Get every text a reader sees, page by page, each page's in reading
+    /// order, as plain text, to search them.
+    GetTexts,
     /// Get the undo and redo labels.
     GetHistory,
 }
@@ -41,8 +39,8 @@ pub enum Answer {
     Page(Page),
     Layer(Box<Layer>),
     Story(Vec<LayerId>),
+    Texts(Vec<PlainText>),
     History(History),
-    Matches(Vec<TextMatch>),
 }
 
 #[derive(Clone, Debug, Serialize, Type)]
@@ -72,25 +70,20 @@ pub struct PageSummary {
     pub translated: usize,
 }
 
+/// A block or text layer as plain text.
 #[derive(Clone, Debug, Serialize, Type)]
-pub struct TextMatch {
+pub struct PlainText {
     pub page: PageId,
     pub layer: LayerId,
-    pub text: String,
-    pub count: usize,
-}
-
-/// A literal expression with Unicode case matching, shared by search and replace.
-pub(crate) fn expression(text: &str, match_case: bool) -> Result<regex::Regex> {
-    if text.is_empty() {
-        return Err(crate::Error::Rejected(
-            "search text must not be empty".into(),
-        ));
-    }
-    regex::RegexBuilder::new(&regex::escape(text))
-        .case_insensitive(!match_case)
-        .build()
-        .map_err(|error| crate::Error::Rejected(error.to_string()))
+    /// A block's original; none for a text layer.
+    pub source: Option<String>,
+    /// What it draws: a text layer's text, or a block's translation, if it
+    /// has one.
+    pub lettering: Option<String>,
+    /// Whether it's a sound effect, which Story numbers apart.
+    pub sfx: bool,
+    /// Whether it, or a layer it's in, is locked, so no edit changes it.
+    pub locked: bool,
 }
 
 impl Session {
@@ -124,33 +117,35 @@ impl Session {
             Query::GetPage { page } => Answer::Page(project.page(page)?.clone()),
             Query::GetLayer { layer } => Answer::Layer(Box::new(project.layer(layer)?.clone())),
             Query::GetStory { page } => Answer::Story(project.story(page)?),
+            Query::GetTexts => Answer::Texts(texts(&project)?),
             Query::GetHistory => Answer::History(self.history()),
-            Query::FindText { text, match_case } => {
-                let expression = expression(&text, match_case)?;
-                let mut found = Vec::new();
-                for page in project.pages() {
-                    for layer in project.layers_of(page.id)? {
-                        let text = match &layer.content {
-                            crate::Content::Text(text) => Some(text.as_ref()),
-                            crate::Content::Block(block) => block.translation.as_ref(),
-                            _ => None,
-                        };
-                        if let Some(text) = text {
-                            let text = text.content.text();
-                            let count = expression.find_iter(&text).count();
-                            if count > 0 {
-                                found.push(TextMatch {
-                                    page: page.id,
-                                    layer: layer.id,
-                                    text,
-                                    count,
-                                });
-                            }
-                        }
-                    }
-                }
-                Answer::Matches(found)
-            }
         })
     }
+}
+
+/// Every page's story as plain text.
+fn texts(project: &Project) -> Result<Vec<PlainText>> {
+    let mut texts = Vec::new();
+    for page in project.pages() {
+        for layer in project.story(page.id)? {
+            let (source, lettering, sfx) = match &project.layer(layer)?.content {
+                Content::Block(block) => (
+                    Some(&block.source),
+                    block.translation.as_ref(),
+                    block.role == Role::Sfx,
+                ),
+                Content::Text(text) => (None, Some(text.as_ref()), false),
+                _ => continue,
+            };
+            texts.push(PlainText {
+                page: page.id,
+                layer,
+                source: source.map(|text| text.content.text()),
+                lettering: lettering.map(|text| text.content.text()),
+                sfx,
+                locked: project.locked_at(layer).is_some(),
+            });
+        }
+    }
+    Ok(texts)
 }

@@ -55,7 +55,7 @@ export type Align = 'start' | 'center' | 'end' | 'justify'
  */
 export type Anchor = 'start' | 'center' | 'end'
 
-export type Answer = ProjectAnswer | Page | Layer | LayerId[] | History | TextMatch[]
+export type Answer = ProjectAnswer | Page | Layer | LayerId[] | PlainText[] | History
 
 /**
  *  A painted area of a page: a byte a pixel over `rect`, in page pixels,
@@ -885,17 +885,35 @@ export type NewLayer = {
 
 /**  Why a gesture did nothing, for the app to say in the user's language. */
 export type Notice =
+  /**
+   *  With no layer selected, the eraser found nothing over the scan to take
+   *  away.
+   */
   | 'eraser_needs_raster'
   | 'fill_needs_raster'
   /**  The clone stamp has no source until an Alt-click sets one. */
   | 'clone_needs_source'
-  /**  The clone stamp paints only a selected raster, clean-up, or block. */
-  | 'clone_needs_layer'
 
 export type Offset = {
   x: number
   y: number
 }
+
+/**  Where a painted area's result goes. */
+export type Onto =
+  /**
+   *  A new raster on top of the page, limited by a layer mask to the area,
+   *  as Photoshop's Generative Fill and Content-Aware Fill write one.
+   */
+  | 'new'
+  /**  A raster, or a block's clean-up, whose mask opens there. */
+  | { layer: LayerId }
+  /**
+   *  Each part onto the raster or clean-up that shows there, under the
+   *  lettering, and where only the scan does, onto the page's bottom
+   *  raster.
+   */
+  | 'shown'
 
 /**
  *  One op of an edit. Variants skipped by schemars carry bytes, which tools
@@ -994,15 +1012,6 @@ export type Op =
    *  Styling and ruby on unchanged characters are kept.
    */
   | { op: 'set_text'; layer: Ref; text: string }
-  /**  Replace every literal match in translations and text layers as one edit. */
-  | {
-      op: 'replace_text'
-      text: string
-      replacement: string
-      match_case?: boolean
-      /**  None selects the whole project. */
-      layers?: LayerId[] | null
-    }
   /**
    *  Replace a text as `set_text` does, with spans, to style some of its
    *  characters or set ruby over them. The spans are the whole text in order,
@@ -1182,6 +1191,23 @@ export type Place = {
   label: string
 }
 
+/**  A block or text layer as plain text. */
+export type PlainText = {
+  page: PageId
+  layer: LayerId
+  /**  A block's original; none for a text layer. */
+  source: string | null
+  /**
+   *  What it draws: a text layer's text, or a block's translation, if it
+   *  has one.
+   */
+  lettering: string | null
+  /**  Whether it's a sound effect, which Story numbers apart. */
+  sfx: boolean
+  /**  Whether it, or a layer it's in, is locked, so no edit changes it. */
+  locked: boolean
+}
+
 export type Preferences = {
   pipeline: PipelineConfig
   renderer: RendererConfig
@@ -1232,8 +1258,11 @@ export type Query =
    *  and text layer that shows.
    */
   | { query: 'get_story'; page: PageId }
-  /**  Find literal text in translations and text layers across the project. */
-  | { query: 'find_text'; text: string; match_case?: boolean }
+  /**
+   *  Get every text a reader sees, page by page, each page's in reading
+   *  order, as plain text, to search them.
+   */
+  | { query: 'get_texts' }
   /**  Get the undo and redo labels. */
   | { query: 'get_history' }
 
@@ -1287,8 +1316,8 @@ export type ReadingDirection =
 /**  Why the bundled runtimes can't run models on a GPU. */
 export type Reason =
   /**
-   *  Its driver supports an older CUDA than the runtimes were built with,
-   *  as `cuDriverGetVersion` counts versions: 13010 for 13.1.
+   *  Its driver supports an older CUDA than the runtimes run on, as
+   *  `cuDriverGetVersion` counts versions: 13010 for 13.1.
    */
   | { kind: 'driver'; version: number; required: number }
   /**
@@ -1298,7 +1327,12 @@ export type Reason =
   | { kind: 'architecture'; compute_capability: number; required: number }
 
 /**  The recognizers, by id in the section and by name. */
-export type Recognizer = 'manga-ocr-ar' | 'manga-ocr-cpt-flex' | 'baberu-ocr' | 'hayai-ocr'
+export type Recognizer =
+  | 'manga-ocr-ar'
+  | 'manga-ocr-cpt-flex'
+  | 'baberu-ocr'
+  | 'hayai-ocr'
+  | 'paddle-ocr-vl'
 
 export type RecognizerConfig = {
   model?: Recognizer
@@ -1528,18 +1562,15 @@ export type Target =
   /**  Recognition, inpainting, or translation on blocks. */
   | ({ blocks: LayerId[] } & { area?: never; pages?: never })
   /**
-   *  Inpainting only, onto `layer`, a raster or a block's clean-up, whose
-   *  mask opens there, or a new raster layer limited by a layer mask to the
-   *  area, as Photoshop's Generative Fill and Content-Aware Fill write one.
-   *  Its prompt goes ahead of the inpainter section's; LaMa, which takes
-   *  none, ignores it.
+   *  Inpainting only. Its prompt goes ahead of the inpainter section's;
+   *  LaMa, which takes none, ignores it.
    */
   | ({
       area: {
         page: PageId
         area: Area
         prompt: string | null
-        layer: LayerId | null
+        onto: Onto
       }
     } & { blocks?: never; pages?: never })
 
@@ -1556,13 +1587,6 @@ export type Text = {
   /**  A BCP 47 tag; `und` when undetermined. */
   language?: string
   transform?: Projection
-}
-
-export type TextMatch = {
-  page: PageId
-  layer: LayerId
-  text: string
-  count: number
 }
 
 /**  A text's character and paragraph values. */
@@ -1760,6 +1784,9 @@ export const commands = {
     runner('query', (invokeOptions) => invoke<Answer>('query', { query }, invokeOptions)),
   edit: (edit: Edit) =>
     runner('edit', (invokeOptions) => invoke<Change>('edit', { edit }, invokeOptions)),
+  /** Shows the page as `edit` would leave it, without making it, while its value is still being chosen; or as it is without one. */
+  preview: (edit: Edit | null) =>
+    runner('preview', (invokeOptions) => invoke<null>('preview', { edit }, invokeOptions)),
   undo: () => runner('undo', (invokeOptions) => invoke<null>('undo', {}, invokeOptions)),
   redo: () => runner('redo', (invokeOptions) => invoke<null>('redo', {}, invokeOptions)),
   /** Goes to the project as it was after `step` steps, as a click in Photoshop's History panel does; 0 is the project as it opened. */
@@ -1888,6 +1915,11 @@ export const commands = {
     runner('fill_with_pattern', (invokeOptions) =>
       invoke<null>('fill_with_pattern', { layers }, invokeOptions),
     ),
+  /** `letters` as `style` draws them, as WebP, which shows a saved style. */
+  getStyleSample: (style: CharStyle, letters: string) =>
+    runner('get_style_sample', (invokeOptions) =>
+      invoke<ArrayBuffer>('get_style_sample', { style, letters }, invokeOptions),
+    ),
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
     runner('import', (invokeOptions) => invoke<PageId | null>('import', { source }, invokeOptions)),
@@ -1951,6 +1983,11 @@ export const commands = {
     runner('style_typing', (invokeOptions) =>
       invoke<null>('style_typing', { patch }, invokeOptions),
     ),
+  /** Shows the selected characters of the text being typed with values the type bar is still choosing, as a dragged number, or as they are without any. */
+  previewTyping: (patch: CharStyle | null) =>
+    runner('preview_typing', (invokeOptions) =>
+      invoke<null>('preview_typing', { patch }, invokeOptions),
+    ),
   /** What the type bar's ruby field does to the text being typed: it opens on the selected characters, or on the base the caret is in, sets their ruby, and closes. */
   annotateTyping: (edit: RubyEdit) =>
     runner('annotate_typing', (invokeOptions) =>
@@ -1967,6 +2004,9 @@ export const commands = {
   /** The selection the Layers panel made. */
   select: (layers: LayerId[]) =>
     runner('select', (invokeOptions) => invoke<null>('select', { layers }, invokeOptions)),
+  /** Brings a layer into view at the zoom the canvas has, as Find does with the text it finds. */
+  reveal: (layer: LayerId) =>
+    runner('reveal', (invokeOptions) => invoke<null>('reveal', { layer }, invokeOptions)),
   /** Moves the selection `dx` and `dy` page pixels with the Move tool, as Photoshop's arrow keys nudge it. */
   nudge: (dx: number, dy: number) =>
     runner('nudge', (invokeOptions) => invoke<null>('nudge', { dx, dy }, invokeOptions)),

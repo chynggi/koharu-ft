@@ -434,6 +434,7 @@ Each model also writes its `c2pa` action on the layers it wrote.
 | Read it | Run OCR on that block | its source's wording |
 | Fix what OCR read | Edit the source in the Story panel | its source's wording |
 | Translate again after a fix | Run translation on that block | its translation's wording, placed again in its room |
+| Repair the scan outside every clean-up | Paint over it with the remove tool or the clone stamp | a raster under every other layer, which the repairs on a page share |
 | Undo an over-reaching clean-up | Paint the block's mask, or clear its clean-up, and run inpainting on it again if needed | that block's clean-up only |
 | Reletter a text | Delete its translation | the block keeps its clean-up, and its area stays clean |
 | Drop a text entirely | Delete its block | its clean-up goes with it, so the original shows again |
@@ -458,7 +459,9 @@ Each model also writes its `c2pa` action on the layers it wrote.
   its panel, before or after all the panel holds, where its reading order is
   lost, and would cut a translation that runs past the border.
 - **The background is the scan**, kept byte for byte, so clean-up lives in
-  blocks, and hiding or deleting a block shows the original under it.
+  blocks, and hiding or deleting a block shows the original under it. A repair
+  no block holds lies on a raster at the bottom of the page, under every text
+  without drawing any layer out of its order.
 - **Reading order is the tree's order.** Detection writes panels, balloons, and
   blocks in reading order, so a text sits among its panel's texts, and one read
   in no panel sits between the panels it's read between; since they rarely
@@ -512,6 +515,9 @@ agent.
   panel does. It keeps the 20 most recent steps, Photoshop's default, and lasts
   as long as the project is open, as closing a Photoshop document clears its
   states [Photoshop History panel].
+- **A preview** is the project as an edit would leave it, without the edit:
+  nothing is written and history gains no step, so a host can show a value as
+  it's dragged and edit once it's let go.
 - **No save.** Every edit is kept as it applies, so a project never has unsaved
   changes.
 - **Changes.** Each edit, undo, and redo names the pages and layers it touched

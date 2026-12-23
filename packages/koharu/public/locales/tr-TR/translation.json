@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "Başlamak için bir sayfa seçin.",
+    "moveBar": "Çubuğu taşı",
     "notice": {
-      "clone_needs_layer": "Klonlamak için bir metin bloğu, temizleme veya raster katman seçin.",
       "clone_needs_source": "Kopyalanacak temiz bir yere {{alt}} ile tıklayın.",
       "eraser_needs_raster": "Silmek için bir raster katman seçin.",
       "fill_needs_raster": "Doldurmak için bir raster katman seçin."
-    }
+    },
+    "unpinBar": "Çubuğun sabitlemesini kaldır"
   },
   "colorPicker": {
     "brushColor": "Fırça rengi",
@@ -135,18 +136,26 @@
     "title": "Üretken Dolgu"
   },
   "find": {
-    "matchCase": "Büyük/küçük harf duyarlı",
-    "noResults": "Bu metni içeren çeviri yok.",
-    "page": "Sayfa {{number}}",
-    "placeholder": "Çevirilerde bul",
+    "all": "Tümü",
+    "allPages": "Tüm sayfalar",
+    "both": "Kaynak ve çeviri",
+    "close": "Aramayı kapat",
+    "locked": "Kilitli olduğu için değişmeyen metin: {{count}}",
+    "matchCase": "Büyük/küçük harf eşleştir",
+    "next": "Sonraki",
+    "none": "Sonuç yok",
+    "pages": "Aranacak sayfalar",
+    "previous": "Önceki",
     "replace": "Değiştir",
     "replaceAll": "Tümünü değiştir",
-    "replacePlaceholder": "Şununla değiştir",
-    "searching": "Aranıyor…",
-    "summary": "{{pages}} sayfada {{count}} eşleşme",
-    "summary_one": "{{pages}} sayfada {{count}} eşleşme",
-    "summary_other": "{{pages}} sayfada {{count}} eşleşme",
-    "title": "Bul"
+    "replaceWith": "Şununla değiştir",
+    "replaced": "Değişen metin: {{count}}",
+    "results": "Arama sonuçları",
+    "scope": "Arama kapsamı",
+    "thisPage": "Bu sayfa",
+    "toggleReplace": "Değiştirmeyi göster veya gizle",
+    "wholeWord": "Tam sözcük",
+    "within": "Aranacak metin"
   },
   "fontPicker": {
     "addFavorite": "{{name}} yazı tipini favorilere ekle",
@@ -219,6 +228,7 @@
       "paint": "Boya",
       "perspective": "Perspektif",
       "recognize": "OCR",
+      "replace_text": "Metni değiştir",
       "resize": "Yeniden boyutlandır",
       "rotate": "Döndür",
       "set_glossary": "Sözlüğü düzenle",
@@ -348,6 +358,12 @@
     "vertical": "Dikey"
   },
   "layers": {
+    "actions": {
+      "hide": "Gizle",
+      "lock": "Kilitle",
+      "show": "Göster",
+      "unlock": "Kilidi aç"
+    },
     "delete": "{{name}} öğesini sil",
     "edit": "{{name}} öğesini düzenle",
     "empty": "Bu sayfada katman yok.",
@@ -395,6 +411,7 @@
     "exportSelected": "Seçili Sayfaları Dışa Aktar",
     "feedback": "Geri bildirim gönder",
     "file": "Dosya",
+    "find": "Bul",
     "fit": "Pencereye Sığdır",
     "github": "GitHub",
     "glossary": "Sözlük",
@@ -436,6 +453,8 @@
     "chapterStart": "Bölüm başlangıcı",
     "delete": "Sil",
     "deleteDescription": "“{{page}}” ve katmanları silinir. Bu işlemi geri alabilirsiniz.",
+    "deleteSelectedDescription": "Seçili {{count}} sayfa ve katmanları silinir. Bu işlemi geri alabilirsiniz.",
+    "deleteSelectedTitle": "Seçili sayfalar silinsin mi?",
     "deleteTitle": "Sayfa silinsin mi?",
     "emptyDescription": "Sayfa eklemek için görüntü dosyalarını veya bir klasörü içe aktarın ya da sürükleyip bırakın veya bir görüntü yapıştırın.",
     "emptyTitle": "Henüz sayfa yok",
@@ -774,6 +793,7 @@
       "mincho": "Mincho stilleri"
     },
     "italic": "{{name}} italik",
+    "keepsSize": "boyutu korur",
     "kernel": "Stil",
     "kernels": {
       "antique": "Antika",
@@ -796,6 +816,13 @@
       "textbook": "Ders kitabı",
       "weibei": "Wei steli"
     },
+    "nameStyle": "Bu metnin stiline ad ver",
+    "noneSaved": "Henüz kayıtlı stil yok.",
+    "rename": "Yeniden adlandır",
+    "save": "Kaydet",
+    "saveText": "Bu metnin stilini kaydet",
+    "saved": "Kayıtlı stiller",
+    "updateFromText": "Bu metinden güncelle",
     "updateToMatch": "{{name}} stilini bu metne göre güncelle",
     "weight": "{{name}} kalınlığı"
   },

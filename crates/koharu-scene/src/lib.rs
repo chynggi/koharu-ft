@@ -27,7 +27,7 @@ pub use ids::{Hash, LayerId, PageId, ProjectId, Ref, Revision, Uuid};
 pub use kinds::*;
 pub use layer::{Attributes, Layer, NewLayer, PixelFormat};
 pub use project::{Background, GlossaryEntry, Meta, Page, Project, locked_inside};
-pub use query::{Answer, PageSummary, ProjectAnswer, Query, TextMatch};
+pub use query::{Answer, PageSummary, PlainText, ProjectAnswer, Query};
 pub use session::{EXTENSION, Session};
 pub use text::{
     CharStyle, Emphasis, Face, Kernel, Orientation, RichText, Span, StrokeJoin, StrokePosition,

@@ -16,12 +16,14 @@ import { useDebouncedCallback } from 'use-debounce'
 
 import {
   commands,
+  type CharStyle,
   type FontFamily,
   type History,
   type LayerId,
   type Page,
   type PageId,
   type PageSummary,
+  type PlainText,
   type Preferences,
   type ProjectAnswer,
 } from '@koharu/ipc/protocol'
@@ -34,6 +36,8 @@ export const projectKey = ['project'] as const
 export const pageKey = ['page'] as const
 /** Each page Story lists, by its id, whether or not the canvas shows it. */
 export const pagesKey = ['pages'] as const
+/** Every page's texts as Find searches them. */
+export const textsKey = ['texts'] as const
 /** Each page's thumbnails, by its id and what they show. */
 export const thumbnailKey = ['thumbnail'] as const
 export const projectsKey = ['projects'] as const
@@ -192,6 +196,14 @@ export function usePageStory(page: PageId, enabled = true) {
   })
 }
 
+/** Every text a reader sees in the project, in page and reading order, as plain text. */
+export function useTexts() {
+  return useQuery({
+    queryKey: textsKey,
+    queryFn: async () => (await commands.query({ query: 'get_texts' })) as PlainText[],
+  })
+}
+
 export function useFonts(enabled = true) {
   return useQuery({ ...fontsQuery, enabled })
 }
@@ -283,6 +295,15 @@ export function useFontPreview(font: FontFamily | undefined, enabled = true) {
   })
 }
 
+/** A few letters as `style` draws them, with their border. */
+export function useStyleSample(style: CharStyle) {
+  return useQuery({
+    queryKey: ['style-sample', style],
+    queryFn: async () => new Uint8Array(await commands.getStyleSample(style, 'Ag')),
+    gcTime: 5 * 60 * 1000,
+  })
+}
+
 /** A command the activity center lists by `label` while it runs, busy wherever it's used. */
 export function useCommand<Args extends unknown[], Result>(
   key: QueryKey,
@@ -304,17 +325,22 @@ export function useImportPages() {
   return { importPages: run, importing: busy }
 }
 
+/** Shows a page on the canvas as clicking it in the page rail does: it alone selected among the
+ * pages, and no layer. */
+export async function showPage(page: PageId): Promise<void> {
+  const { selectPages, selectLayers } = useKoharuStore.getState()
+  selectPages([page])
+  selectLayers([])
+  await commands.show(page, null)
+}
+
 /** Adds the clipboard's image as a page and shows it, as Photoshop shows what it pastes. */
 export function usePaste() {
   return useCommand(
     ['import-pages'],
     async () => {
       const page = await commands.import('clipboard')
-      if (page === null) return
-      const { selectPages, selectLayers } = useKoharuStore.getState()
-      selectPages([page])
-      selectLayers([])
-      await commands.show(page, null)
+      if (page !== null) await showPage(page)
     },
     'navigator.importing',
   )

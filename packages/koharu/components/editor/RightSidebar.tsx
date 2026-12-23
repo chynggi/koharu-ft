@@ -1,12 +1,12 @@
 'use client'
 
-import { BookOpenText, Bot, Layers3, Search } from 'lucide-react'
+import { BookOpenText, Bot, Layers3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AgentPanel } from '@/components/editor/AgentPanel'
-import { FindPanel } from '@/components/editor/FindPanel'
 import { LayersPanel } from '@/components/editor/LayersPanel'
 import { StoryPanel } from '@/components/editor/StoryPanel'
+import { openFind } from '@/lib/find'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type Panel } from '@/lib/store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@koharu/ui/components/tabs'
@@ -15,7 +15,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 const tabs = [
   ['layers', Layers3],
   ['story', BookOpenText],
-  ['find', Search],
   ['agent', Bot],
 ] as const satisfies ReadonlyArray<readonly [Panel, typeof Layers3]>
 
@@ -29,6 +28,7 @@ export function RightSidebar() {
   // field too, where it types nothing: an input method's own F7 doesn't come as that key.
   const next = panel === 'layers' ? 'story' : 'layers'
   useShortcut('layers', () => showPanel(next), { preventDefault: true, enableOnFormTags: true })
+  useShortcut('find', openFind, { preventDefault: true, enableOnFormTags: true })
   const keyboard = useKeyboard()
   // The shown tab in the accent colour, hovered or not, its underline too.
   const tab =
@@ -61,9 +61,6 @@ export function RightSidebar() {
         </TabsContent>
         <TabsContent value='story' className='flex min-h-0 flex-col'>
           <StoryPanel />
-        </TabsContent>
-        <TabsContent value='find' keepMounted className='flex min-h-0 flex-col'>
-          <FindPanel />
         </TabsContent>
         <TabsContent value='agent' keepMounted className='flex min-h-0 flex-col'>
           <AgentPanel />

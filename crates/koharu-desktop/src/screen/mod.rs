@@ -10,6 +10,8 @@
 //! call into it, so nothing borrows the window across a call into CEF.
 
 mod compose;
+#[cfg(windows)]
+mod gsync;
 mod input;
 mod keys;
 mod lockstep;
@@ -56,6 +58,8 @@ use winit::{
     window::{ImeCapabilities, ImeEnableRequest, ImeRequest, ImeRequestData, Window},
 };
 
+#[cfg(windows)]
+pub use self::gsync::gsync;
 use self::{
     compose::Compositor, input::Input, lockstep::Lockstep, pace::Pacer, paint::Painted,
     shared::Importer,
@@ -238,6 +242,17 @@ impl Screen {
         });
     }
 
+    /// Shows what's being typed with values the type bar is still choosing.
+    pub fn preview_typing(&self, patch: Option<CharStyle>) {
+        self.change(move |main| {
+            if let Some(canvas) = &mut main.canvas
+                && let Err(error) = canvas.preview_typing(patch)
+            {
+                tracing::error!("the canvas failed to preview its typing: {error:#}");
+            }
+        });
+    }
+
     /// What the type bar's ruby field does while typing.
     pub fn annotate_typing(&self, edit: RubyEdit) {
         self.change(move |main| {
@@ -365,6 +380,15 @@ impl Screen {
             main.canvas
                 .as_mut()
                 .map_or_else(Vec::new, |canvas| canvas.select(layers))
+        });
+    }
+
+    /// Brings `layer` into view.
+    pub fn reveal(&self, layer: LayerId) {
+        self.change(move |main| {
+            if let Some(canvas) = &mut main.canvas {
+                canvas.reveal(layer);
+            }
         });
     }
 

@@ -23,12 +23,15 @@ import { commands, type LayerId, type PageId, type Rgba } from '@koharu/ipc/prot
 
 /** A menu bar's button keeps the focus after its menu closes, and react-hotkeys-hook skips its
  * `menuitem` role as it skips a field's. A shortcut on a key the button doesn't use works there,
- * as Photoshop's do once its menu closes; an open menu keeps the keys. */
+ * as Photoshop's do once its menu closes; an open menu or popover keeps the keys, and so does a
+ * bar's grip while it's dragged, whose Escape cancels only the drag. */
 const besideMenus = {
   enableOnFormTags: ['menuitem'],
   ignoreEventWhen: ({ target }: KeyboardEvent) =>
     target instanceof Element &&
-    (target.closest('[role="menu"]') !== null || target.getAttribute('aria-expanded') === 'true'),
+    target.closest(
+      '[role=menu], [data-slot=popover-content], [aria-expanded=true], [data-dragging=true]',
+    ) !== null,
 } as const
 /** A command's shortcut keeps the key from the webview. */
 const command = { ...besideMenus, preventDefault: true } as const
@@ -243,7 +246,29 @@ export function CanvasWorkspace() {
   useShortcut('actualSize', () => send(commands.setZoom, 1), command)
   useShortcut('zoomIn', () => zoomStep(1), command)
   useShortcut('zoomOut', () => zoomStep(-1), command)
-  useShortcut('original', () => setOriginal(!original), command)
+  // Held, the key shows the original until it's let go, and a quick press switches it.
+  const comparing = useRef(false)
+  useShortcut(
+    'original',
+    (_, { code }) => {
+      // A held key repeats.
+      if (comparing.current) return
+      comparing.current = true
+      setOriginal(true)
+      const pressed = performance.now()
+      const release = (event: Event) => {
+        if (event instanceof KeyboardEvent && event.code !== code) return
+        window.removeEventListener('keyup', release, true)
+        window.removeEventListener('blur', release)
+        comparing.current = false
+        setOriginal(performance.now() - pressed < 300 && !original)
+      }
+      window.addEventListener('keyup', release, true)
+      // A window that loses the focus mid-hold never hears the key let go.
+      window.addEventListener('blur', release)
+    },
+    command,
+  )
   useShortcut('rulers', () => setRulers(!rulers), command)
   useShortcut('grid', () => setGrid({ shown: !grid.shown }), command)
   // Photoshop snaps to the grid only while it shows.
@@ -316,8 +341,10 @@ export function CanvasWorkspace() {
       keyup: true,
       preventDefault: true,
       // Letting go of a hold puts the tool back wherever the focus went meanwhile.
-      ignoreEventWhen: (event) =>
-        pressesSpace(event) && !(event.type === 'keyup' && held.current !== null),
+      ignoreEventWhen: (event) => {
+        const releases = event.type === 'keyup' && held.current !== null
+        return pressesSpace(event) && !releases
+      },
     },
   )
   // A window that loses the focus mid-hold never hears Space let go.

@@ -8,7 +8,7 @@ use super::{
     Sampling,
     markup::{self, Markup},
 };
-use crate::TRANSLATION;
+use crate::{OCR, TRANSLATION};
 
 pub(crate) struct Entry {
     pub(crate) id: &'static str,
@@ -128,37 +128,6 @@ pub(crate) fn entry(id: &str) -> anyhow::Result<&'static Entry> {
 }
 
 pub(crate) static MODELS: &[Entry] = &[
-    Entry {
-        id: "lfm3-1.7b",
-        name: "LFM3 1.7B",
-        repository: Repository::model(
-            "LiquidAI/LFM3-1.7B-GGUF",
-            "cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
-        ),
-        quantizations: &[
-            Quantization::new("Q4_K_M", "Q4_K_M", "LFM3-1.7B-Q4_K_M.gguf"),
-            Quantization::new("BF16", "BF16", "LFM3-1.7B-BF16.gguf"),
-            Quantization::new("F16", "F16", "LFM3-1.7B-F16.gguf"),
-            Quantization::new("NVFP4", "NVFP4", "LFM3-1.7B-NVFP4.gguf"),
-            Quantization::new("QAD-Q4_0", "QAD Q4_0", "LFM3-1.7B-QAD-Q4_0.gguf"),
-            Quantization::new("Q5_K_M", "Q5_K_M", "LFM3-1.7B-Q5_K_M.gguf"),
-            Quantization::new("Q6_K", "Q6_K", "LFM3-1.7B-Q6_K.gguf"),
-            Quantization::new("Q8_0", "Q8_0", "LFM3-1.7B-Q8_0.gguf"),
-        ],
-        projector: None,
-        markup: Some(&markup::FUNCTION_TAGS),
-        kind: None,
-        // The model card's settings, which name no top-p.
-        sampling: Sampling {
-            top_p: None,
-            repeat_penalty: Some(1.1),
-            ..sampling(0.1, 50, 0.9)
-        },
-        languages: Some(&[
-            "en-US", "ar-SA", "zh-CN", "fr-FR", "de-DE", "it-IT", "ja-JP", "ko-KR", "pt-PT",
-            "es-ES", "vi-VN", "th-TH", "id-ID", "hi-IN", "ru-RU", "pl-PL",
-        ]),
-    },
     Entry {
         id: "gemma4-e2b-it",
         name: "Gemma 4 E2B Instruct",
@@ -776,6 +745,66 @@ pub(crate) static MODELS: &[Entry] = &[
         languages: None,
     },
     Entry {
+        id: "muse-glimmer-1.5-30b",
+        name: "Muse Glimmer 1.5 30B",
+        repository: Repository::model(
+            "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+            "1491ead86f7115fd71108463163dbe4382e749d1",
+        ),
+        quantizations: &[
+            Quantization::new("Q4_K_XL", "Q4_K XL", "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf"),
+            Quantization::new("IQ2_M", "IQ2 M", "Muse-Glimmer-1.5-30B-UD-IQ2_M.gguf"),
+            Quantization::new("IQ2_XS", "IQ2 XS", "Muse-Glimmer-1.5-30B-UD-IQ2_XS.gguf"),
+            Quantization::new("IQ2_XXS", "IQ2 XXS", "Muse-Glimmer-1.5-30B-UD-IQ2_XXS.gguf"),
+            Quantization::new("IQ3_M", "IQ3 M", "Muse-Glimmer-1.5-30B-UD-IQ3_M.gguf"),
+            Quantization::new("IQ3_XXS", "IQ3 XXS", "Muse-Glimmer-1.5-30B-UD-IQ3_XXS.gguf"),
+            Quantization::new("IQ4_XS", "IQ4 XS", "Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf"),
+            Quantization::new("NVFP4", "NVFP4", "Muse-Glimmer-1.5-30B-NVFP4.gguf"),
+            Quantization::new("Q2_K_XL", "Q2_K XL", "Muse-Glimmer-1.5-30B-UD-Q2_K_XL.gguf"),
+            Quantization::new("Q3_K_XL", "Q3_K XL", "Muse-Glimmer-1.5-30B-UD-Q3_K_XL.gguf"),
+            Quantization::new("Q5_K_L", "Q5_K L", "Muse-Glimmer-1.5-30B-UD-Q5_K_L.gguf"),
+            Quantization::new("Q5_K_M", "Q5_K M", "Muse-Glimmer-1.5-30B-UD-Q5_K_M.gguf"),
+            Quantization::new("Q5_K_XL", "Q5_K XL", "Muse-Glimmer-1.5-30B-UD-Q5_K_XL.gguf"),
+            Quantization::new("Q6_K_XL", "Q6_K XL", "Muse-Glimmer-1.5-30B-UD-Q6_K_XL.gguf"),
+            Quantization::new("Q8_0", "Q8_0", "Muse-Glimmer-1.5-30B-Q8_0.gguf"),
+        ],
+        projector: Some("mmproj-Muse-Glimmer-1.5-30B-BF16.gguf"),
+        markup: Some(&markup::MUSE),
+        kind: None,
+        sampling: sampling(0.2, 64, 0.95),
+        languages: None,
+    },
+    Entry {
+        id: "inkling-2-mini",
+        name: "Inkling 2 Mini",
+        repository: Repository::model(
+            "unsloth/Inkling-2-Mini-GGUF",
+            "8078d149286eec7193795413b9e0643da6d11fa1",
+        ),
+        quantizations: &[
+            Quantization::new("Q4_K_XL", "Q4_K XL", "Inkling-2-Mini-UD-Q4_K_XL.gguf"),
+            Quantization::new("IQ1_M", "IQ1 M", "Inkling-2-Mini-UD-IQ1_M.gguf"),
+            Quantization::new("IQ1_S", "IQ1 S", "Inkling-2-Mini-UD-IQ1_S.gguf"),
+            Quantization::new("IQ2_XXS", "IQ2 XXS", "Inkling-2-Mini-UD-IQ2_XXS.gguf"),
+            Quantization::new("IQ3_XXS", "IQ3 XXS", "Inkling-2-Mini-UD-IQ3_XXS.gguf"),
+            Quantization::new("IQ4_XS", "IQ4 XS", "Inkling-2-Mini-UD-IQ4_XS.gguf"),
+            Quantization::new("Q2_K_XL", "Q2_K XL", "Inkling-2-Mini-UD-Q2_K_XL.gguf"),
+            Quantization::new("Q3_K_XL", "Q3_K XL", "Inkling-2-Mini-UD-Q3_K_XL.gguf"),
+            Quantization::new("Q4_K_M", "Q4_K M", "Inkling-2-Mini-UD-Q4_K_M.gguf"),
+            Quantization::new("Q8_K_XL", "Q8_K XL", "Inkling-2-Mini-UD-Q8_K_XL.gguf"),
+        ],
+        projector: Some("mmproj-F16.gguf"),
+        markup: Some(&markup::INKLING),
+        kind: None,
+        // Its GGUF names no top-k and no top-p.
+        sampling: Sampling {
+            temperature: Some(0.2),
+            min_p: Some(0.05),
+            ..GREEDY
+        },
+        languages: None,
+    },
+    Entry {
         id: "qwen3.5-2b-uncensored",
         name: "Qwen 3.5 2B Uncensored",
         repository: Repository::model(
@@ -1136,6 +1165,74 @@ pub(crate) static MODELS: &[Entry] = &[
         languages: None,
     },
     Entry {
+        id: "muse-glimmer-1.5-30b-uncensored",
+        name: "Muse Glimmer 1.5 30B Uncensored",
+        repository: Repository::model(
+            "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "be02fed9b4b2145d47068a2589e4cfcfef374b56",
+        ),
+        quantizations: &[
+            Quantization::new(
+                "Q4_K_M",
+                "Q4_K M",
+                "Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf",
+            ),
+            Quantization::new(
+                "IQ2_M",
+                "IQ2 M",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ2_M.gguf",
+            ),
+            Quantization::new(
+                "IQ2_S",
+                "IQ2 S",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S.gguf",
+            ),
+            Quantization::new(
+                "IQ2_XS",
+                "IQ2 XS",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ2_XS.gguf",
+            ),
+            Quantization::new(
+                "IQ2_XXS",
+                "IQ2 XXS",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ2_XXS.gguf",
+            ),
+            Quantization::new(
+                "IQ3_S",
+                "IQ3 S",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ3_S.gguf",
+            ),
+            Quantization::new(
+                "IQ3_XXS",
+                "IQ3 XXS",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf",
+            ),
+            Quantization::new(
+                "IQ4_XS",
+                "IQ4 XS",
+                "Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf",
+            ),
+            Quantization::new("Q2_K", "Q2_K", "Muse-Glimmer-1.5-30B-Uncensored-Q2_K.gguf"),
+            Quantization::new(
+                "Q3_K_M",
+                "Q3_K M",
+                "Muse-Glimmer-1.5-30B-Uncensored-Q3_K_M.gguf",
+            ),
+            Quantization::new(
+                "Q5_K_M",
+                "Q5_K M",
+                "Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M.gguf",
+            ),
+            Quantization::new("Q6_K", "Q6_K", "Muse-Glimmer-1.5-30B-Uncensored-Q6_K.gguf"),
+            Quantization::new("Q8_0", "Q8_0", "Muse-Glimmer-1.5-30B-Uncensored-Q8_0.gguf"),
+        ],
+        projector: Some("mmproj-Muse-Glimmer-1.5-30B-Uncensored-F16.gguf"),
+        markup: Some(&markup::MUSE),
+        kind: None,
+        sampling: sampling(0.2, 64, 0.95),
+        languages: None,
+    },
+    Entry {
         id: "index-translate-2b",
         name: "Index-Translate 2B",
         repository: Repository::model(
@@ -1393,6 +1490,48 @@ pub(crate) static MODELS: &[Entry] = &[
         projector: None,
         markup: None,
         kind: Some(TRANSLATION),
+        sampling: GREEDY,
+        languages: None,
+    },
+    Entry {
+        id: "sakura-14b-v2.0-beta1",
+        name: "Sakura 14B v2.0 Beta 1",
+        repository: Repository::model(
+            "SakuraLLM/Sakura-14B-Qwen3-v2.0beta1-GGUF",
+            "9f7a7de1a1d6a7cba69c8cbc9b8c781b3fe49a7b",
+        ),
+        quantizations: &[
+            Quantization::new("Q4_K_M", "Q4_K_M", "sakura-14b-qwen3-v2.0beta1-q4km.gguf"),
+            Quantization::new("IQ4_XS", "IQ4_XS", "sakura-14b-qwen3-v2.0beta1-iq4xs.gguf"),
+            Quantization::new("Q6_K", "Q6_K", "sakura-14b-qwen3-v2.0beta1-q6k.gguf"),
+        ],
+        projector: None,
+        markup: Some(&markup::SAKURA),
+        kind: Some(TRANSLATION),
+        // SakuraLLM's settings for its models.
+        sampling: Sampling {
+            temperature: Some(0.1),
+            top_p: Some(0.3),
+            ..GREEDY
+        },
+        languages: Some(&["zh-CN"]),
+    },
+    // sorryhyun's manga fine-tune, whose source its card names.
+    Entry {
+        id: "paddleocr-vl-1.8-manga",
+        name: "PaddleOCR-VL 1.8 Manga",
+        repository: Repository::model(
+            "mayocream/PaddleOCR-VL-1.8-manga-GGUF",
+            "38104d2df756eb4b6c5846be831dc70ae2322416",
+        ),
+        quantizations: &[Quantization::new(
+            "BF16",
+            "BF16",
+            "PaddleOCR-VL-1.8-manga-BF16.gguf",
+        )],
+        projector: Some("mmproj-PaddleOCR-VL-1.8-manga-BF16.gguf"),
+        markup: None,
+        kind: Some(OCR),
         sampling: GREEDY,
         languages: None,
     },

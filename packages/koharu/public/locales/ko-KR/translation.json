@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "시작할 페이지를 선택하세요.",
+    "moveBar": "막대 이동",
     "notice": {
-      "clone_needs_layer": "복제할 텍스트 블록, 정리 또는 래스터 레이어를 선택하세요.",
       "clone_needs_source": "{{alt}}+클릭으로 복제할 깨끗한 곳을 지정하세요.",
       "eraser_needs_raster": "지우려면 래스터 레이어를 선택하세요.",
       "fill_needs_raster": "채우려면 래스터 레이어를 선택하세요."
-    }
+    },
+    "unpinBar": "막대 고정 해제"
   },
   "colorPicker": {
     "brushColor": "브러시 색상",
@@ -135,18 +136,26 @@
     "title": "생성형 채우기"
   },
   "find": {
+    "all": "모두",
+    "allPages": "모든 페이지",
+    "both": "원문과 번역",
+    "close": "찾기 닫기",
+    "locked": "잠겨 있어 바뀌지 않은 텍스트: {{count}}",
     "matchCase": "대소문자 구분",
-    "noResults": "이 텍스트가 포함된 번역이 없습니다.",
-    "page": "{{number}}페이지",
-    "placeholder": "번역에서 찾기",
+    "next": "다음",
+    "none": "결과 없음",
+    "pages": "검색할 페이지",
+    "previous": "이전",
     "replace": "바꾸기",
     "replaceAll": "모두 바꾸기",
-    "replacePlaceholder": "바꿀 내용",
-    "searching": "찾는 중…",
-    "summary": "{{pages}}개 페이지에서 {{count}}건",
-    "summary_one": "{{pages}}개 페이지에서 {{count}}건",
-    "summary_other": "{{pages}}개 페이지에서 {{count}}건",
-    "title": "찾기"
+    "replaceWith": "바꿀 내용",
+    "replaced": "바뀐 텍스트: {{count}}",
+    "results": "검색 결과",
+    "scope": "검색 범위",
+    "thisPage": "이 페이지",
+    "toggleReplace": "바꾸기 표시 전환",
+    "wholeWord": "단어 단위",
+    "within": "검색할 텍스트"
   },
   "fontPicker": {
     "addFavorite": "{{name}}을(를) 즐겨찾기에 추가",
@@ -219,6 +228,7 @@
       "paint": "칠하기",
       "perspective": "원근",
       "recognize": "OCR",
+      "replace_text": "텍스트 바꾸기",
       "resize": "크기 조정",
       "rotate": "회전",
       "set_glossary": "용어집 편집",
@@ -348,6 +358,12 @@
     "vertical": "세로쓰기"
   },
   "layers": {
+    "actions": {
+      "hide": "숨기기",
+      "lock": "잠그기",
+      "show": "표시",
+      "unlock": "잠금 해제"
+    },
     "delete": "{{name}} 삭제",
     "edit": "{{name}} 편집",
     "empty": "이 페이지에는 레이어가 없습니다.",
@@ -395,6 +411,7 @@
     "exportSelected": "선택한 페이지 내보내기",
     "feedback": "피드백 보내기",
     "file": "파일",
+    "find": "찾기",
     "fit": "창에 맞춤",
     "github": "GitHub",
     "glossary": "용어집",
@@ -436,6 +453,8 @@
     "chapterStart": "챕터 시작",
     "delete": "삭제",
     "deleteDescription": "“{{page}}” 및 해당 레이어를 삭제합니다. 실행 취소할 수 있습니다.",
+    "deleteSelectedDescription": "선택한 페이지 {{count}}개 및 해당 레이어를 삭제합니다. 실행 취소할 수 있습니다.",
+    "deleteSelectedTitle": "선택한 페이지를 삭제할까요?",
     "deleteTitle": "페이지를 삭제할까요?",
     "emptyDescription": "이미지 파일이나 폴더를 가져오거나 끌어다 놓거나, 이미지를 붙여넣어 페이지를 추가하세요.",
     "emptyTitle": "아직 페이지가 없습니다",
@@ -774,6 +793,7 @@
       "mincho": "명조 계열"
     },
     "italic": "{{name}} 기울임꼴",
+    "keepsSize": "크기 유지",
     "kernel": "서체",
     "kernels": {
       "antique": "안티크체",
@@ -796,6 +816,13 @@
       "textbook": "교과서체",
       "weibei": "위비체"
     },
+    "nameStyle": "이 텍스트의 스타일 이름",
+    "noneSaved": "아직 저장한 스타일이 없습니다.",
+    "rename": "이름 바꾸기",
+    "save": "저장",
+    "saveText": "이 텍스트의 스타일 저장",
+    "saved": "저장한 스타일",
+    "updateFromText": "이 텍스트로 업데이트",
     "updateToMatch": "이 텍스트에 맞게 {{name}} 업데이트",
     "weight": "{{name}} 굵기"
   },

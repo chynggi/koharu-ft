@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "請選擇頁面以開始。",
+    "moveBar": "移動工具列",
     "notice": {
-      "clone_needs_layer": "請先選擇文字區塊、清理或點陣圖層再仿製。",
       "clone_needs_source": "請按住 {{alt}} 點按一處乾淨的地方，作為仿製來源。",
       "eraser_needs_raster": "請先選擇點陣圖層再擦除。",
       "fill_needs_raster": "請先選擇點陣圖層再填色。"
-    }
+    },
+    "unpinBar": "取消固定工具列"
   },
   "colorPicker": {
     "brushColor": "筆刷顏色",
@@ -135,18 +136,26 @@
     "title": "生成填色"
   },
   "find": {
+    "all": "全部",
+    "allPages": "所有頁面",
+    "both": "原文和譯文",
+    "close": "關閉尋找",
+    "locked": "因鎖定未變更的文字：{{count}}",
     "matchCase": "區分大小寫",
-    "noResults": "沒有譯文包含此文字。",
-    "page": "第 {{number}} 頁",
-    "placeholder": "在譯文中尋找",
+    "next": "下一個",
+    "none": "沒有結果",
+    "pages": "要尋找的頁面",
+    "previous": "上一個",
     "replace": "取代",
     "replaceAll": "全部取代",
-    "replacePlaceholder": "取代為",
-    "searching": "正在尋找…",
-    "summary": "{{pages}} 頁中共 {{count}} 處",
-    "summary_one": "{{pages}} 頁中共 {{count}} 處",
-    "summary_other": "{{pages}} 頁中共 {{count}} 處",
-    "title": "尋找"
+    "replaceWith": "取代為",
+    "replaced": "已變更的文字：{{count}}",
+    "results": "尋找結果",
+    "scope": "尋找範圍",
+    "thisPage": "目前頁面",
+    "toggleReplace": "顯示或隱藏取代",
+    "wholeWord": "全字拼寫須相符",
+    "within": "要尋找的文字"
   },
   "fontPicker": {
     "addFavorite": "將 {{name}} 加入我的最愛",
@@ -219,6 +228,7 @@
       "paint": "繪製",
       "perspective": "透視",
       "recognize": "OCR",
+      "replace_text": "取代文字",
       "resize": "調整大小",
       "rotate": "旋轉",
       "set_glossary": "編輯術語表",
@@ -348,6 +358,12 @@
     "vertical": "直排"
   },
   "layers": {
+    "actions": {
+      "hide": "隱藏",
+      "lock": "鎖定",
+      "show": "顯示",
+      "unlock": "解鎖"
+    },
     "delete": "刪除 {{name}}",
     "edit": "編輯 {{name}}",
     "empty": "此頁面沒有圖層。",
@@ -395,6 +411,7 @@
     "exportSelected": "匯出選取的頁面",
     "feedback": "傳送意見回饋",
     "file": "檔案",
+    "find": "尋找",
     "fit": "適應視窗",
     "github": "GitHub",
     "glossary": "術語表",
@@ -436,6 +453,8 @@
     "chapterStart": "章節開始",
     "delete": "刪除",
     "deleteDescription": "這將刪除「{{page}}」及其圖層。此操作可以復原。",
+    "deleteSelectedDescription": "這將刪除選取的 {{count}} 個頁面及其圖層。此操作可以復原。",
+    "deleteSelectedTitle": "刪除選取的頁面？",
     "deleteTitle": "刪除頁面？",
     "emptyDescription": "匯入或拖入影像檔案或資料夾，或貼上影像以新增頁面。",
     "emptyTitle": "尚無頁面",
@@ -774,6 +793,7 @@
       "mincho": "明體類"
     },
     "italic": "{{name}}斜體",
+    "keepsSize": "保留字級",
     "kernel": "書體",
     "kernels": {
       "antique": "日漫黑體",
@@ -796,6 +816,13 @@
       "textbook": "教科書體",
       "weibei": "魏碑"
     },
+    "nameStyle": "為此文字的樣式命名",
+    "noneSaved": "尚無已儲存的樣式。",
+    "rename": "重新命名",
+    "save": "儲存",
+    "saveText": "儲存此文字的樣式",
+    "saved": "已儲存的樣式",
+    "updateFromText": "依此文字更新",
     "updateToMatch": "依此文字更新{{name}}",
     "weight": "{{name}}字重"
   },

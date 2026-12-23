@@ -23,7 +23,7 @@ only.
 |---|---|---|
 | the project, or some pages | any of detect, recognize, inpaint, and translate | one click; detection again with new thresholds |
 | some blocks | recognize, inpaint, and translate | reading a block you drew; translating again after fixing a line |
-| a painted area | inpaint, with an optional prompt, onto a raster or a clean-up it names, or a new raster | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection |
+| a painted area | inpaint, with an optional prompt, onto a new raster, a raster or a clean-up it names, or the layers that show there, under the lettering | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection |
 
 - **A run starts fresh.** It runs every stage it's given on everything it
   names, replacing what's there. To go on with an unfinished chapter, run the
@@ -52,7 +52,7 @@ more. Only a stage knows its models.
 
 | Stage | Default model | Reads | Writes |
 |---|---|---|---|
-| detect | Koharu Layout HighRes, and YuzuMarker.FontDetection with `detector.style` | the scan | panels, balloons with outlines, and blocks in reading order, in place of the ones there; each block's source frame, tilt, direction, and mask, and with `detector.style`, the kind of face its text is lettered in |
+| detect | Koharu Layout HighRes, and YuzuMarker.FontDetection with `detector.style` | the scan | panels, balloons with outlines, and blocks in reading order, in place of the ones there and over the page's bottom raster, where repairs to the scan lie; each block's source frame, tilt, direction, and mask, and with `detector.style`, the kind of face its text is lettered in |
 | recognize | Manga OCR AR | the scan inside each block's source frame, with other blocks' glyphs blanked | the source's wording and its language |
 | inpaint | LaMa | the scan, each block's mask, its balloon, and its panel; for an area, the page as drawn without its lettering | the block's clean-up under its mask; for an area, that part of the raster or the clean-up it names, whose mask opens there, or a new raster limited to it by a layer mask |
 | translate | Index-Translate 9B | the page's sources in reading order, and with vision the scan | each block's translation: wording, language, and placement |
@@ -294,6 +294,7 @@ changing the model or the instructions, loses nothing.
   plus the largest working set, and running out never depends on timing. A
   local language model decodes on its own thread beside it, taking turns on the
   GPU with stable-diffusion.cpp's models on CUDA, and with every model on ROCm.
+  So does PaddleOCR-VL, which llama.cpp runs too.
 - **Pages in flight.** Up to three: one reading its input, one on the model,
   and one writing its result.
 - **Order.** A run is a graph of its pages' stages: detection before a page's
@@ -301,7 +302,8 @@ changing the model or the instructions, loses nothing.
   before the next page's. Runs on blocks or an area go first, then runs on
   pages in the order they came, so an interactive run goes ahead at its next
   model call. Recognition takes up to eight pages waiting for the same model at
-  once.
+  once; PaddleOCR-VL, which takes longest, reads them one by one and writes each
+  as it's read.
 - **Failure.** A page the translation model blocks, can't fit, or answers with
   nothing it can take, fails alone: it's named with the reason, and the run goes
   on. Any other
@@ -322,7 +324,7 @@ doesn't name in English.
 | `detector.style` | `false`, which loads no font model and letters every text in antique |
 | `detector.dilation` | 3 pixels |
 | `detector.thresholds.text`, `onomatopoeia` | the model's own; balloons and panels always take the model's |
-| `recognizer.model` | `hayai-ocr`, or `manga-ocr-ar`, `manga-ocr-cpt-flex`, or `baberu-ocr` |
+| `recognizer.model` | `hayai-ocr`, or `manga-ocr-ar`, `manga-ocr-cpt-flex`, `baberu-ocr` or `paddle-ocr-vl` |
 | `inpainter.model` | `lama`, or `manga-inpainting`, `mi-gan`, `powerpaint`, `flux3-klein`, `qwen-image`, `qwen-image-uncensored` or `ideogram-4.6` |
 | `inpainter.fill` | `flux3-klein`, or another inpainter, the one Generative Fill's bar picks and keeps, as Photoshop's Generative Fill keeps its own model [Photoshop Generative Fill] |
 | `inpainter.prompt` | asks the model to remove all text and keep everything else, for a run that brings none |

@@ -142,14 +142,17 @@ impl View {
     /// page.
     pub fn placement(&self) -> Option<Camera> {
         let about = self.middle();
-        (!self.viewport.is_zero_area() && !self.page.is_zero_area()).then(|| Camera {
-            zoom: self.camera.scale / self.scale,
-            x: self.camera.translation.x / self.scale,
-            y: self.camera.translation.y / self.scale,
-            turn: self.turn.to_degrees(),
-            about_x: about.x / self.scale,
-            about_y: about.y / self.scale,
-        })
+        match self.viewport.is_zero_area() || self.page.is_zero_area() {
+            true => None,
+            false => Some(Camera {
+                zoom: self.camera.scale / self.scale,
+                x: self.camera.translation.x / self.scale,
+                y: self.camera.translation.y / self.scale,
+                turn: self.turn.to_degrees(),
+                about_x: about.x / self.scale,
+                about_y: about.y / self.scale,
+            }),
+        }
     }
 
     /// Zooms about the centre of what shows the page to `zoom`
@@ -163,6 +166,20 @@ impl View {
     pub fn set_camera(&mut self, camera: TranslateScale) {
         self.camera = self.clamped(camera);
         self.fitted = false;
+    }
+
+    /// Moves the camera so `bounds`, on the page, sit in the middle of what
+    /// shows it, unless all of them show already.
+    pub fn reveal(&mut self, bounds: Rect) {
+        let shown = self.to_screen().transform_rect_bbox(bounds);
+        if self.area().contains_rect(shown) {
+            return;
+        }
+        let by = self.middle() - self.camera * bounds.center();
+        self.set_camera(TranslateScale::new(
+            self.camera.translation + by,
+            self.camera.scale,
+        ));
     }
 
     /// The page contained in what shows it and centred, kept so as the

@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "Sélectionnez une page pour commencer.",
+    "moveBar": "Déplacer la barre",
     "notice": {
-      "clone_needs_layer": "Sélectionnez un bloc de texte, un nettoyage ou un calque matriciel où dupliquer.",
       "clone_needs_source": "Cliquez avec {{alt}} sur une zone propre à copier.",
       "eraser_needs_raster": "Sélectionnez un calque matriciel pour effacer.",
       "fill_needs_raster": "Sélectionnez un calque matriciel pour remplir."
-    }
+    },
+    "unpinBar": "Détacher la barre"
   },
   "colorPicker": {
     "brushColor": "Couleur du pinceau",
@@ -135,18 +136,26 @@
     "title": "Remplissage génératif"
   },
   "find": {
+    "all": "Tout",
+    "allPages": "Toutes les pages",
+    "both": "Source et traduction",
+    "close": "Fermer la recherche",
+    "locked": "Textes verrouillés laissés tels quels : {{count}}",
     "matchCase": "Respecter la casse",
-    "noResults": "Aucune traduction ne contient ce texte.",
-    "page": "Page {{number}}",
-    "placeholder": "Rechercher dans les traductions",
+    "next": "Suivant",
+    "none": "Aucun résultat",
+    "pages": "Pages à parcourir",
+    "previous": "Précédent",
     "replace": "Remplacer",
     "replaceAll": "Tout remplacer",
-    "replacePlaceholder": "Remplacer par",
-    "searching": "Recherche…",
-    "summary": "{{count}} résultats sur {{pages}} page(s)",
-    "summary_one": "{{count}} résultat sur {{pages}} page(s)",
-    "summary_other": "{{count}} résultats sur {{pages}} page(s)",
-    "title": "Rechercher"
+    "replaceWith": "Remplacer par",
+    "replaced": "Textes modifiés : {{count}}",
+    "results": "Résultats de la recherche",
+    "scope": "Où rechercher",
+    "thisPage": "Cette page",
+    "toggleReplace": "Afficher ou masquer le remplacement",
+    "wholeWord": "Mot entier",
+    "within": "Texte à parcourir"
   },
   "fontPicker": {
     "addFavorite": "Ajouter {{name}} aux favoris",
@@ -219,6 +228,7 @@
       "paint": "Peindre",
       "perspective": "Perspective",
       "recognize": "OCR",
+      "replace_text": "Remplacer le texte",
       "resize": "Redimensionner",
       "rotate": "Faire pivoter",
       "set_glossary": "Modifier le glossaire",
@@ -348,6 +358,12 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "actions": {
+      "hide": "Masquer",
+      "lock": "Verrouiller",
+      "show": "Afficher",
+      "unlock": "Déverrouiller"
+    },
     "delete": "Supprimer {{name}}",
     "edit": "Modifier {{name}}",
     "empty": "Aucun calque sur cette page.",
@@ -395,6 +411,7 @@
     "exportSelected": "Exporter les pages sélectionnées",
     "feedback": "Envoyer un commentaire",
     "file": "Fichier",
+    "find": "Rechercher",
     "fit": "Ajuster à la fenêtre",
     "github": "GitHub",
     "glossary": "Glossaire",
@@ -436,6 +453,8 @@
     "chapterStart": "Début de chapitre",
     "delete": "Supprimer",
     "deleteDescription": "Cette action supprime « {{page}} » et ses calques. Vous pouvez l’annuler.",
+    "deleteSelectedDescription": "Cette action supprime les {{count}} pages sélectionnées et leurs calques. Vous pouvez l’annuler.",
+    "deleteSelectedTitle": "Supprimer les pages sélectionnées ?",
     "deleteTitle": "Supprimer la page ?",
     "emptyDescription": "Importez ou déposez des fichiers image ou un dossier, ou collez une image, pour ajouter des pages.",
     "emptyTitle": "Aucune page pour l’instant",
@@ -774,6 +793,7 @@
       "mincho": "Styles mincho"
     },
     "italic": "{{name}} en italique",
+    "keepsSize": "garde la taille",
     "kernel": "Style",
     "kernels": {
       "antique": "Antique",
@@ -796,6 +816,13 @@
       "textbook": "Scolaire",
       "weibei": "Stèle des Wei"
     },
+    "nameStyle": "Nom du style de ce texte",
+    "noneSaved": "Aucun style enregistré pour l’instant.",
+    "rename": "Renommer",
+    "save": "Enregistrer",
+    "saveText": "Enregistrer le style de ce texte",
+    "saved": "Styles enregistrés",
+    "updateFromText": "Mettre à jour d’après ce texte",
     "updateToMatch": "Mettre à jour {{name}} d’après ce texte",
     "weight": "Graisse de {{name}}"
   },

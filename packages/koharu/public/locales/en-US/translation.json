@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "Select a page to begin.",
+    "moveBar": "Move bar",
     "notice": {
-      "clone_needs_layer": "Select a text block, a cleanup, or a raster layer to clone onto.",
       "clone_needs_source": "{{alt}}-click a clean spot to copy from.",
       "eraser_needs_raster": "Select a raster layer to erase.",
       "fill_needs_raster": "Select a raster layer to fill."
-    }
+    },
+    "unpinBar": "Unpin bar"
   },
   "colorPicker": {
     "brushColor": "Brush color",
@@ -135,18 +136,26 @@
     "title": "Generative Fill"
   },
   "find": {
+    "all": "All",
+    "allPages": "All pages",
+    "both": "Source and translation",
+    "close": "Close find",
+    "locked": "Locked texts left as they were: {{count}}",
     "matchCase": "Match case",
-    "noResults": "No translation contains this text.",
-    "page": "Page {{number}}",
-    "placeholder": "Find in translations",
+    "next": "Next",
+    "none": "No results",
+    "pages": "Pages to search",
+    "previous": "Previous",
     "replace": "Replace",
     "replaceAll": "Replace all",
-    "replacePlaceholder": "Replace with",
-    "searching": "Searching…",
-    "summary": "{{count}} matches on {{pages}} pages",
-    "summary_one": "{{count}} match on {{pages}} page(s)",
-    "summary_other": "{{count}} matches on {{pages}} page(s)",
-    "title": "Find"
+    "replaceWith": "Replace with",
+    "replaced": "Texts changed: {{count}}",
+    "results": "Search results",
+    "scope": "Where to search",
+    "thisPage": "This page",
+    "toggleReplace": "Show or hide replace",
+    "wholeWord": "Whole word",
+    "within": "Text to search"
   },
   "fontPicker": {
     "addFavorite": "Add {{name}} to favorites",
@@ -219,6 +228,7 @@
       "paint": "Paint",
       "perspective": "Perspective",
       "recognize": "OCR",
+      "replace_text": "Replace text",
       "resize": "Resize",
       "rotate": "Rotate",
       "set_glossary": "Edit glossary",
@@ -348,6 +358,12 @@
     "vertical": "Vertical"
   },
   "layers": {
+    "actions": {
+      "hide": "Hide",
+      "lock": "Lock",
+      "show": "Show",
+      "unlock": "Unlock"
+    },
     "delete": "Delete {{name}}",
     "edit": "Edit {{name}}",
     "empty": "No layers on this page.",
@@ -395,6 +411,7 @@
     "exportSelected": "Export Selected Pages",
     "feedback": "Send Feedback",
     "file": "File",
+    "find": "Find",
     "fit": "Fit Window",
     "github": "GitHub",
     "glossary": "Glossary",
@@ -436,6 +453,8 @@
     "chapterStart": "Chapter start",
     "delete": "Delete",
     "deleteDescription": "This deletes “{{page}}” and its layers. You can undo it.",
+    "deleteSelectedDescription": "This deletes the {{count}} selected pages and their layers. You can undo it.",
+    "deleteSelectedTitle": "Delete selected pages?",
     "deleteTitle": "Delete page?",
     "emptyDescription": "Import or drop image files or a folder, or paste an image, to add pages.",
     "emptyTitle": "No pages yet",
@@ -774,6 +793,7 @@
       "mincho": "Mincho styles"
     },
     "italic": "{{name}} italic",
+    "keepsSize": "keeps size",
     "kernel": "Style",
     "kernels": {
       "antique": "Antique",
@@ -796,6 +816,13 @@
       "textbook": "Textbook",
       "weibei": "Wei stele"
     },
+    "nameStyle": "Name this text's style",
+    "noneSaved": "No saved styles yet.",
+    "rename": "Rename",
+    "save": "Save",
+    "saveText": "Save this text's style",
+    "saved": "Saved styles",
+    "updateFromText": "Update from this text",
     "updateToMatch": "Update {{name}} to match",
     "weight": "{{name}} weight"
   },

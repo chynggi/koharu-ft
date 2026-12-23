@@ -51,11 +51,11 @@ Koharu supports CUDA on Windows and Linux, ROCm / HIP on x86-64 Windows and Linu
 
 ### CUDA
 
-CUDA 13.3 requires an NVIDIA Turing-class or newer GPU and an R610 or newer driver. Check NVIDIA's official [CUDA toolkit, driver, and architecture matrix](https://docs.nvidia.com/datacenter/tesla/drivers/cuda-toolkit-driver-and-architecture-matrix.html) and install the [latest NVIDIA driver](https://www.nvidia.com/en-us/drivers/).
+CUDA 13 requires an NVIDIA Turing-class or newer GPU and an R580 or newer driver. Check NVIDIA's official [CUDA toolkit, driver, and architecture matrix](https://docs.nvidia.com/datacenter/tesla/drivers/cuda-toolkit-driver-and-architecture-matrix.html) and install the [latest NVIDIA driver](https://www.nvidia.com/en-us/drivers/).
 
 ### ROCm / HIP
 
-ROCm 10.1 support depends on the exact AMD GPU, operating system, and driver combination. Check AMD's official [ROCm 10.1.0 compatibility matrix](https://rocm.docs.amd.com/en/docs-10.1.0/compatibility/compatibility-matrix.html) and install a compatible [AMD driver](https://www.amd.com/en/support).
+ROCm 10.2 support depends on the exact AMD GPU, operating system, and driver combination. Check AMD's official [ROCm 10.2.0 compatibility matrix](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html) and install a compatible [AMD driver](https://www.amd.com/en/support).
 
 ### Metal
 
@@ -86,6 +86,7 @@ OCR reads source text from detected regions.
 - [manga-ocr-ar-experimental](https://huggingface.co/muscgab/manga-ocr-ar-experimental)
 - [Baberu OCR](https://huggingface.co/genshiai-daichi/baberu-ocr)
 - [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova)
+- [PaddleOCR-VL 1.8 manga](https://huggingface.co/mayocream/PaddleOCR-VL-1.8-manga-GGUF)
 
 #### Inpainting
 
@@ -106,19 +107,21 @@ Translation can use a local language model or a remote API.
 - [Index-Translate](https://huggingface.co/collections/IndexTeam/index-translate): 2B, 9B, 35B-A3B preview
 - [Hy-MT3](https://huggingface.co/collections/tencent/hy-mt3): 1.8B, 7B, 30B-A3B
 - [PLaMo 3 Translate](https://huggingface.co/collections/pfnet/plamo-3-translate): 0.8B, 2B, 8B, 31B
+- [Sakura](https://huggingface.co/SakuraLLM/Sakura-14B-Qwen3-v2.0beta1-GGUF): 14B v2.0 beta
 
 #### General-Purpose Local Models
 
-- [LFM3](https://huggingface.co/collections/LiquidAI/lfm3): 1.7B
 - [Gemma 4 QAT](https://huggingface.co/collections/unsloth/gemma-4-qat): E2B, E4B, 12B, 26B-A4B, 31B
 - [Qwen 3.5](https://huggingface.co/collections/unsloth/qwen35): 0.8B, 2B, 4B, 9B, 27B, 35B-A3B
 - [Qwen 3.6](https://huggingface.co/collections/unsloth/qwen36): 27B, 35B-A3B
 - [Qwen 3.8](https://huggingface.co/collections/unsloth/qwen38): 27B
 - [Qwen 4](https://huggingface.co/collections/unsloth/qwen4): 35B-A3B
+- [Muse Glimmer 1.5](https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF): 30B
+- [Inkling 2 Mini](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF): 26B-A5B
 
 #### Uncensored Local Models
 
-[HauhauCS](https://huggingface.co/HauhauCS)'s uncensored Gemma 4 (E2B, E4B, 12B, 26B-A4B, 31B), Qwen 3.5 (2B, 4B, 9B), Qwen 3.6 (27B, 35B-A3B), Qwen 3.8 (27B), and Qwen 4 (35B-A3B).
+[HauhauCS](https://huggingface.co/HauhauCS)'s uncensored Gemma 4 (E2B, E4B, 12B, 26B-A4B, 31B), Qwen 3.5 (2B, 4B, 9B), Qwen 3.6 (27B, 35B-A3B), Qwen 3.8 (27B), and Qwen 4 (35B-A3B), and [AtomicChat](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF)'s uncensored Muse Glimmer 1.5 (30B).
 
 #### Cloud Providers (BYOK)
 

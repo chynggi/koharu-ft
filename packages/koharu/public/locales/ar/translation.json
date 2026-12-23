@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "اختر صفحة للبدء.",
+    "moveBar": "نقل الشريط",
     "notice": {
-      "clone_needs_layer": "حدد كتلة نص أو تنظيفًا أو طبقة نقطية للنسخ عليها.",
       "clone_needs_source": "انقر مع {{alt}} على موضع نظيف للنسخ منه.",
       "eraser_needs_raster": "حدد طبقة نقطية للمسح.",
       "fill_needs_raster": "حدد طبقة نقطية للتعبئة."
-    }
+    },
+    "unpinBar": "إلغاء تثبيت الشريط"
   },
   "colorPicker": {
     "brushColor": "لون الفرشاة",
@@ -135,18 +136,26 @@
     "title": "التعبئة التوليدية"
   },
   "find": {
+    "all": "الكل",
+    "allPages": "كل الصفحات",
+    "both": "المصدر والترجمة",
+    "close": "إغلاق البحث",
+    "locked": "النصوص المقفلة التي لم تتغيّر: {{count}}",
     "matchCase": "مطابقة حالة الأحرف",
-    "noResults": "لا توجد ترجمة تحتوي على هذا النص.",
-    "page": "الصفحة {{number}}",
-    "placeholder": "البحث في الترجمات",
+    "next": "التالي",
+    "none": "لا نتائج",
+    "pages": "الصفحات المراد البحث فيها",
+    "previous": "السابق",
     "replace": "استبدال",
     "replaceAll": "استبدال الكل",
-    "replacePlaceholder": "الاستبدال بـ",
-    "searching": "جارٍ البحث…",
-    "summary": "النتائج: {{count}} في {{pages}} صفحة",
-    "summary_one": "النتائج: {{count}} في {{pages}} صفحة",
-    "summary_other": "النتائج: {{count}} في {{pages}} صفحة",
-    "title": "بحث"
+    "replaceWith": "استبدال بـ",
+    "replaced": "النصوص التي تغيّرت: {{count}}",
+    "results": "نتائج البحث",
+    "scope": "مكان البحث",
+    "thisPage": "هذه الصفحة",
+    "toggleReplace": "إظهار الاستبدال أو إخفاؤه",
+    "wholeWord": "كلمة كاملة",
+    "within": "النصوص المراد البحث فيها"
   },
   "fontPicker": {
     "addFavorite": "إضافة {{name}} إلى المفضلة",
@@ -219,6 +228,7 @@
       "paint": "رسم",
       "perspective": "منظور",
       "recognize": "OCR",
+      "replace_text": "استبدال النص",
       "resize": "تغيير الحجم",
       "rotate": "تدوير",
       "set_glossary": "تحرير مسرد المصطلحات",
@@ -348,6 +358,12 @@
     "vertical": "عمودي"
   },
   "layers": {
+    "actions": {
+      "hide": "إخفاء",
+      "lock": "قفل",
+      "show": "إظهار",
+      "unlock": "إلغاء القفل"
+    },
     "delete": "حذف {{name}}",
     "edit": "تعديل {{name}}",
     "empty": "لا توجد طبقات في هذه الصفحة.",
@@ -395,6 +411,7 @@
     "exportSelected": "تصدير الصفحات المحدّدة",
     "feedback": "إرسال ملاحظات",
     "file": "ملف",
+    "find": "بحث",
     "fit": "ملاءمة النافذة",
     "github": "GitHub",
     "glossary": "مسرد المصطلحات",
@@ -436,6 +453,8 @@
     "chapterStart": "بداية الفصل",
     "delete": "حذف",
     "deleteDescription": "يؤدي هذا إلى حذف «{{page}}» وطبقاتها. يمكنك التراجع عن ذلك.",
+    "deleteSelectedDescription": "يؤدي هذا إلى حذف الصفحات المحدّدة (العدد: {{count}}) وطبقاتها. يمكنك التراجع عن ذلك.",
+    "deleteSelectedTitle": "حذف الصفحات المحدّدة؟",
     "deleteTitle": "حذف الصفحة؟",
     "emptyDescription": "استورد ملفات صور أو مجلدًا أو أفلتها هنا، أو الصق صورة لإضافة صفحات.",
     "emptyTitle": "لا توجد صفحات بعد",
@@ -774,6 +793,7 @@
       "mincho": "أنماط مينتشو"
     },
     "italic": "{{name}} مائل",
+    "keepsSize": "يحتفظ بالحجم",
     "kernel": "النمط",
     "kernels": {
       "antique": "أنتيك",
@@ -796,6 +816,13 @@
       "textbook": "خط الكتب المدرسية",
       "weibei": "نقوش وي"
     },
+    "nameStyle": "اسم نمط هذا النص",
+    "noneSaved": "لا توجد أنماط محفوظة بعد.",
+    "rename": "إعادة التسمية",
+    "save": "حفظ",
+    "saveText": "حفظ نمط هذا النص",
+    "saved": "الأنماط المحفوظة",
+    "updateFromText": "تحديث من هذا النص",
     "updateToMatch": "تحديث {{name}} ليطابق هذا النص",
     "weight": "سماكة {{name}}"
   },

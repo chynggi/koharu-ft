@@ -12,7 +12,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 
 use lock::lock;
-pub(crate) use remove::remove_others;
+pub(crate) use remove::{beside, remove_others};
 
 /// Models and runtime packages share one store across build profiles.
 pub(crate) fn root() -> &'static Path {

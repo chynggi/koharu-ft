@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "先选一页，就好开始。",
+    "moveBar": "移动工具条",
     "notice": {
-      "clone_needs_layer": "先选一个文本块、清理或者栅格图层，再好仿制。",
       "clone_needs_source": "先揿牢 {{alt}} 点一记清爽个地方，当仿制源。",
       "eraser_needs_raster": "先选一个栅格图层，再好擦。",
       "fill_needs_raster": "先选一个栅格图层，再好填充。"
-    }
+    },
+    "unpinBar": "取消固定工具条"
   },
   "colorPicker": {
     "brushColor": "笔刷颜色",
@@ -135,18 +136,26 @@
     "title": "创成式填充"
   },
   "find": {
+    "all": "全部",
+    "allPages": "全部页面",
+    "both": "原文搭译文",
+    "close": "关脱查找",
+    "locked": "锁牢没改个文字：{{count}}",
     "matchCase": "区分大小写",
-    "noResults": "呒没翻译包含搿段文字。",
-    "page": "第 {{number}} 页",
-    "placeholder": "勒拉翻译里寻",
+    "next": "下一个",
+    "none": "呒没结果",
+    "pages": "查找个页面",
+    "previous": "上一个",
     "replace": "替换",
     "replaceAll": "全部替换",
-    "replacePlaceholder": "替换成",
-    "searching": "寻勒…",
-    "summary": "{{pages}} 页里有 {{count}} 处",
-    "summary_one": "{{pages}} 页里有 {{count}} 处",
-    "summary_other": "{{pages}} 页里有 {{count}} 处",
-    "title": "寻"
+    "replaceWith": "替换成",
+    "replaced": "改脱个文字：{{count}}",
+    "results": "查找结果",
+    "scope": "查找范围",
+    "thisPage": "箇页",
+    "toggleReplace": "显示或者隐藏替换",
+    "wholeWord": "全词匹配",
+    "within": "查找个文字"
   },
   "fontPicker": {
     "addFavorite": "拿 {{name}} 加到收藏",
@@ -219,6 +228,7 @@
       "paint": "画",
       "perspective": "透视",
       "recognize": "OCR",
+      "replace_text": "替换文字",
       "resize": "改大小",
       "rotate": "旋转",
       "set_glossary": "编辑术语表",
@@ -348,6 +358,12 @@
     "vertical": "竖排"
   },
   "layers": {
+    "actions": {
+      "hide": "囥脱",
+      "lock": "锁牢",
+      "show": "显示",
+      "unlock": "解锁"
+    },
     "delete": "删除 {{name}}",
     "edit": "编辑 {{name}}",
     "empty": "箇页浪呒没图层。",
@@ -395,6 +411,7 @@
     "exportSelected": "导出拣中个页面",
     "feedback": "发送反馈",
     "file": "文件",
+    "find": "寻",
     "fit": "适应窗口",
     "github": "GitHub",
     "glossary": "术语表",
@@ -436,6 +453,8 @@
     "chapterStart": "章节开始",
     "delete": "删除",
     "deleteDescription": "“{{page}}”搭伊个图层会删除。箇个操作好撤销。",
+    "deleteSelectedDescription": "拣中个 {{count}} 页搭伊拉个图层会删除。箇个操作好撤销。",
+    "deleteSelectedTitle": "要删除拣中个页面？",
     "deleteTitle": "要删除页面？",
     "emptyDescription": "要添加页面，先导入或者拖进图像文件、文件夹，或者粘贴一张图像。",
     "emptyTitle": "还呒没页面",
@@ -774,6 +793,7 @@
       "mincho": "宋体类"
     },
     "italic": "{{name}}斜体",
+    "keepsSize": "字号勿变",
     "kernel": "书体",
     "kernels": {
       "antique": "日漫黑体",
@@ -796,6 +816,13 @@
       "textbook": "教科书体",
       "weibei": "魏碑"
     },
+    "nameStyle": "拨箇段文字个样式起名",
+    "noneSaved": "还呒没保存个样式。",
+    "rename": "重命名",
+    "save": "保存",
+    "saveText": "保存箇段文字个样式",
+    "saved": "保存个样式",
+    "updateFromText": "按箇段文字更新",
     "updateToMatch": "照箇段文字更新{{name}}",
     "weight": "{{name}}字重"
   },

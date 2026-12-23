@@ -28,12 +28,14 @@ import {
   type Move,
   type Part,
 } from './document'
+import { endPreview, preview } from './preview'
 import type { Faces } from './styles'
 
 /** The panels' edits, each one undo step through the scene's own `edit`, labelled by a key the
  * History panel translates. */
 
-function edit(label: string, ops: Op[]): Promise<Change> {
+async function edit(label: string, ops: Op[]): Promise<Change> {
+  await endPreview()
   return commands.edit({ label, ops })
 }
 
@@ -99,9 +101,24 @@ export function setText(layer: LayerId, text: string): Promise<Change> {
 
 /** A block's source text, as OCR would have read it. */
 export function setSourceText(layer: LayerId, text: string): Promise<Change> {
-  return edit('set_source_text', [
-    { op: 'update_layer', layer, patch: { source: { content: text } } },
-  ])
+  return edit('set_source_text', [sourceText(layer, text)])
+}
+
+function sourceText(layer: LayerId, text: string): Op {
+  return { op: 'update_layer', layer, patch: { source: { content: text } } }
+}
+
+/** Rewords texts in one step, on whatever pages: a block's source, what a text draws, or both. */
+export function replaceText(
+  texts: { layer: LayerId; source?: string; lettering?: string }[],
+): Promise<Change> {
+  return edit(
+    'replace_text',
+    texts.flatMap(({ layer, source, lettering }): Op[] => [
+      ...(source === undefined ? [] : [sourceText(layer, source)]),
+      ...(lettering === undefined ? [] : [{ op: 'set_text' as const, layer, text: lettering }]),
+    ]),
+  )
 }
 
 /** The ops merging `style`, a `TextStyle` patch, into each layer's lettering: a text's own style,
@@ -134,11 +151,18 @@ function restyled(layers: Layer[], style: TextStyle, marks: boolean): Op[] {
  * it sets is the size the text draws at, as in Photoshop and Clip Studio Paint, so a frame that
  * shrinks or grows its text stops fitting it, in the same step. */
 export function setStyle(layers: Layer[], style: TextStyle): Promise<Change> {
+  return edit('set_style', styled(layers, style))
+}
+
+/** Shows the page as `setStyle` would leave it, while a value of `style` is still being chosen. */
+export function previewStyle(layers: Layer[], style: TextStyle): Promise<void> {
+  return preview({ label: 'set_style', ops: styled(layers, style) })
+}
+
+/** The ops of `setStyle`. */
+function styled(layers: Layer[], style: TextStyle): Op[] {
   const sized = style.chars?.size != null
-  return edit('set_style', [
-    ...restyled(layers, style, true),
-    ...(sized ? refitted(layers, 'none') : []),
-  ])
+  return [...restyled(layers, style, true), ...(sized ? refitted(layers, 'none') : [])]
 }
 
 /** Redefines this project's `kernel` in `script` as `face`, as Google Docs' Update 'Heading 1' to

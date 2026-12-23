@@ -21,6 +21,8 @@ export const commandKeys = {
   pasteLayers: 'mod+shift+v',
   duplicate: 'mod+j',
   selectAll: 'mod+a',
+  /** Find, over every page's texts, as every editor's. */
+  find: 'mod+f',
   /** Of the area the marquee, the lasso, and the magic wand marked. */
   deselect: 'mod+d',
   delete: 'Delete',
@@ -225,7 +227,7 @@ export function useKeyboard() {
  * and any other key the key standing for it. */
 export function useShortcut<S extends Shortcut>(
   shortcuts: S | readonly S[],
-  callback: (shortcut: S) => void,
+  callback: (shortcut: S, event: KeyboardEvent) => void,
   { enabled = true, ...options }: Omit<Options, 'enabled' | 'useKey'> & { enabled?: boolean } = {},
 ) {
   const keyboard = useKeyboard()
@@ -240,9 +242,9 @@ export function useShortcut<S extends Shortcut>(
   // react-hotkeys-hook names the hotkey that matched in lowercase.
   const run =
     (keys: typeof bound): HotkeyCallback =>
-    (_, { hotkey }) => {
+    (event, { hotkey }) => {
       const pressed = keys.find((key) => key.hotkey.toLowerCase() === hotkey)
-      if (pressed) callback(pressed.shortcut)
+      if (pressed) callback(pressed.shortcut, event)
     }
   // Tools that share a key bind it once, so one press runs `callback` once.
   const letterKeys = [...new Set(letters.map(({ hotkey }) => hotkey))]

@@ -2,16 +2,19 @@
 //! source's frame, with the glyphs of the page's other blocks there blanked
 //! in the crop's median colour: a frame can reach over a neighbour's
 //! lettering, which would be read as this block's. One call reads every page
-//! the task holds.
+//! the task holds, but for PaddleOCR-VL, which reads a block at a time.
 
 mod model;
+mod paddle_ocr_vl;
 
 use image::{DynamicImage, GrayImage, Luma, Rgb, RgbImage};
-use koharu_scene::{LayerId, Rect};
+use koharu_scene::{LayerId, Op, Rect};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use tracing::{Instrument as _, info_span};
 
 pub use self::model::Recognizer;
+use self::{model::Model, paddle_ocr_vl::PaddleOcrVl};
 use super::{Member, Task, action, key, writable};
 use crate::{PipelineConfig, Stage};
 
@@ -22,14 +25,26 @@ pub struct RecognizerConfig {
     pub model: Recognizer,
 }
 
+/// A page's blocks, each with the scan inside its frame.
+type Crops = Vec<(LayerId, DynamicImage)>;
+
+/// A page's blocks, each with its text.
+type Texts = Vec<(LayerId, String)>;
+
+/// What the GPU thread makes of the pages' crops.
+enum Reading {
+    Done(Vec<Texts>),
+    /// Still to do, by a model that reads off that thread.
+    ToDo(PaddleOcrVl, Vec<Crops>),
+}
+
 pub(crate) async fn recognize(task: &Task, config: &PipelineConfig) -> anyhow::Result<()> {
     let members = task.members.clone();
     let read = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
         let mut read = Vec::new();
         for member in members {
             let _span =
-                tracing::info_span!("read", stage = %Stage::Recognize, page = member.index + 1)
-                    .entered();
+                info_span!("read", stage = %Stage::Recognize, page = member.index + 1).entered();
             if let Some(crops) = crops(&member)? {
                 read.push((member, crops));
             }
@@ -40,17 +55,19 @@ pub(crate) async fn recognize(task: &Task, config: &PipelineConfig) -> anyhow::R
     if read.is_empty() {
         return Ok(());
     }
-    let (members, crops): (Vec<Member>, Vec<Vec<(LayerId, DynamicImage)>>) =
-        read.into_iter().unzip();
+    let (members, crops): (Vec<Member>, Vec<Crops>) = read.into_iter().unzip();
     let key = key(Stage::Recognize, config).expect("a recognizer is Koharu's");
     let model = config.recognizer.model;
-    let (texts, language) = task
+    let reading = task
         .inference(&members.iter().collect::<Vec<_>>(), move |models| {
-            let recognizer = models.get(&key, |device| model::load(model, device))?;
+            let recognizer = match models.get(&key, |device| model::load(model, device))? {
+                Model::Torch(recognizer) => recognizer,
+                Model::PaddleOcrVl(ocr) => return Ok(Reading::ToDo(ocr.clone(), crops)),
+            };
             let counts: Vec<usize> = crops.iter().map(Vec::len).collect();
             let (blocks, images): (Vec<LayerId>, Vec<DynamicImage>) =
                 crops.into_iter().flatten().unzip();
-            let _span = tracing::info_span!("ocr", crops = images.len()).entered();
+            let _span = info_span!("ocr", crops = images.len()).entered();
             let texts = recognizer.inference(&images)?;
             anyhow::ensure!(
                 texts.len() == images.len(),
@@ -59,45 +76,66 @@ pub(crate) async fn recognize(task: &Task, config: &PipelineConfig) -> anyhow::R
                 images.len()
             );
             let mut read = blocks.into_iter().zip(texts);
-            let texts: Vec<Vec<(LayerId, String)>> = counts
+            let texts: Vec<Texts> = counts
                 .into_iter()
                 .map(|count| read.by_ref().take(count).collect())
                 .collect();
-            Ok((texts, recognizer.language()))
+            Ok(Reading::Done(texts))
         })
         .await?;
-    let name = model.to_string();
-    for (member, texts) in members.iter().zip(texts) {
-        let name = name.clone();
-        member
-            .apply(Stage::Recognize, move |session| {
-                let project = session.project();
-                let mut ops = Vec::new();
-                for (block, text) in texts {
-                    if writable(&project, block).is_none() {
-                        continue;
-                    }
-                    ops.push(koharu_scene::Op::UpdateLayer {
-                        layer: block.into(),
-                        patch: json!({"source": {"content": text, "language": language}}),
-                    });
-                    ops.push(koharu_scene::Op::SetAttribute {
-                        layer: block.into(),
-                        namespace: "c2pa".to_owned(),
-                        key: "ocr".to_owned(),
-                        value: Some(action("c2pa.created", &name, None)),
-                    });
-                }
-                Ok(ops)
-            })
-            .await?;
+    match reading {
+        Reading::Done(texts) => {
+            for (member, texts) in members.iter().zip(texts) {
+                write(member, model, texts).await?;
+            }
+        }
+        // It takes so long over a page that each is written as it's read, and
+        // the other stages go on meanwhile, as they do beside a local
+        // translation.
+        Reading::ToDo(ocr, crops) => {
+            for (member, crops) in members.iter().zip(crops) {
+                let span = info_span!("ocr", crops = crops.len());
+                let texts = tokio::select! {
+                    texts = ocr.read(crops).instrument(span) => texts?,
+                    () = member.cancel.cancelled() => continue,
+                };
+                write(member, model, texts).await?;
+            }
+        }
     }
     Ok(())
 }
 
+/// Writes the `texts` `model` read on `member`'s page to their blocks.
+async fn write(member: &Member, model: Recognizer, texts: Texts) -> anyhow::Result<()> {
+    member
+        .apply(Stage::Recognize, move |session| {
+            let project = session.project();
+            let name = model.to_string();
+            let mut ops = Vec::new();
+            for (block, text) in texts {
+                if writable(&project, block).is_none() {
+                    continue;
+                }
+                ops.push(Op::UpdateLayer {
+                    layer: block.into(),
+                    patch: json!({"source": {"content": text, "language": model.language()}}),
+                });
+                ops.push(Op::SetAttribute {
+                    layer: block.into(),
+                    namespace: "c2pa".to_owned(),
+                    key: "ocr".to_owned(),
+                    value: Some(action("c2pa.created", &name, None)),
+                });
+            }
+            Ok(ops)
+        })
+        .await
+}
+
 /// Each of the page's blocks the task works on, and the scan inside its
 /// source's frame; `None` when there's none.
-fn crops(member: &Member) -> anyhow::Result<Option<Vec<(LayerId, DynamicImage)>>> {
+fn crops(member: &Member) -> anyhow::Result<Option<Crops>> {
     let Some((project, scan)) = member.scan()? else {
         return Ok(None);
     };
@@ -115,7 +153,7 @@ fn crops(member: &Member) -> anyhow::Result<Option<Vec<(LayerId, DynamicImage)>>
             })
             .collect()
     };
-    let crops: Vec<(LayerId, DynamicImage)> = member
+    let crops: Crops = member
         .blocks(&project)
         .into_iter()
         .filter_map(|(id, block)| {

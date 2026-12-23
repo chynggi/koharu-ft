@@ -21,7 +21,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use rig_core::{
     catalog::{ModelFacts, ModelSpec, ReasoningSupport},
-    completion::Effort,
+    completion::{Effort, Usage},
     driver::{DynModel, Exchange, Model, Opened, Opening, Transport},
     error::ProviderError,
     operation::Completion,
@@ -32,9 +32,9 @@ use serde_json::Value;
 
 use engine::{Files, Job, Step};
 use markup::{Item, Markup, Parser};
-use wire::{Gguf, Part, Prompt};
+use wire::{Gguf, Prompt};
 
-use crate::KOHARU;
+use crate::{KOHARU, OCR, reply::Part};
 
 /// How many requests a loaded model decodes together, the most tokens each
 /// may hold, prompt and answer together, and whether it reads images. The KV
@@ -101,10 +101,11 @@ pub struct Sampling {
 impl Sampling {
     fn check(&self) -> Result<(), String> {
         let between = |value: Option<f64>, name: &str, low: f64, high: f64| match value {
-            Some(value) if !(value.is_finite() && (low..=high).contains(&value)) => Err(format!(
+            None => Ok(()),
+            Some(value) if value.is_finite() && (low..=high).contains(&value) => Ok(()),
+            Some(value) => Err(format!(
                 "{name} must be between {low} and {high}, not {value}"
             )),
-            _ => Ok(()),
         };
         between(self.temperature, "temperature", 0.0, f64::MAX)?;
         between(self.top_p, "top_p", 0.0, 1.0)?;
@@ -177,10 +178,15 @@ pub fn local(spec: &ModelSpec) -> Option<Local> {
     })
 }
 
-/// Every model of Koharu's catalog, as rig describes a model; how much
-/// context one gets is known once it loads.
+/// Every model of Koharu's catalog that the translator or the agent can use,
+/// so none that only reads the text in an image, as rig describes a model; how
+/// much context one gets is known once it loads.
 pub(crate) fn specs() -> Vec<ModelSpec> {
-    catalog::MODELS.iter().map(catalog::Entry::spec).collect()
+    catalog::MODELS
+        .iter()
+        .filter(|entry| entry.kind != Some(OCR))
+        .map(catalog::Entry::spec)
+        .collect()
 }
 
 /// What rig and a conversation's context know of one of Koharu's models. A
@@ -266,12 +272,14 @@ pub(crate) async fn load(loading: Loading, size: Size) -> Result<DynModel<Comple
             mut defaults,
             markup,
         } = loading;
+        let markup = markup.unwrap_or(&markup::PLAIN);
         let (jobs, queue) = mpsc::channel();
         let (ready, loaded) = mpsc::sync_channel(1);
         let files = Files {
             model,
             projector,
             device,
+            template: markup.template,
         };
         std::thread::Builder::new()
             .name(format!("llm {}", spec.id))
@@ -364,11 +372,10 @@ impl Parsed {
                     output_tokens,
                 }) => {
                     self.take(Parser::finish);
-                    self.ready.push_back(Ok(Part::End {
-                        length,
-                        prompt_tokens,
-                        output_tokens,
-                    }));
+                    let mut usage = Usage::default();
+                    usage.input_tokens = Some(prompt_tokens);
+                    usage.output_tokens = Some(output_tokens);
+                    self.ready.push_back(Ok(Part::End { length, usage }));
                 }
                 Err(error) => return Some(Err(error)),
             }

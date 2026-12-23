@@ -35,7 +35,7 @@ use llguidance::ParserFactory;
 use rig_core::error::{ErrorKind, ErrorReport, ProviderError};
 use tokio::sync::mpsc::UnboundedSender;
 
-use super::{Sampling, Size, template::Template};
+use super::{Sampling, Size, markup::Markers, template::Template};
 use picker::Picker;
 use reuse::Checkpoint;
 
@@ -43,6 +43,8 @@ pub(super) struct Files {
     pub(super) model: PathBuf,
     pub(super) projector: Option<PathBuf>,
     pub(super) device: &'static Device,
+    /// The chat template to use in place of the model's own.
+    pub(super) template: Option<&'static str>,
 }
 
 /// One request: its prompt as the chat template rendered it, with a media
@@ -52,9 +54,8 @@ pub(super) struct Job {
     pub(super) images: Vec<Vec<u8>>,
     pub(super) sampling: Sampling,
     pub(super) schema: Option<String>,
-    /// The opening and closing markers of the reasoning the reply may write
-    /// before `schema` holds it.
-    pub(super) answer_after: Option<(&'static str, &'static str)>,
+    /// The reasoning the reply may write before `schema` holds it.
+    pub(super) answer_after: Option<Markers>,
     pub(super) frames: UnboundedSender<Result<Step, ProviderError>>,
 }
 
@@ -106,7 +107,7 @@ pub(super) fn serve(
         Ok(loaded) => loaded,
         Err(error) => return drop(ready.send(Err(error))),
     };
-    let started = Template::new(&model)
+    let started = Template::new(&model, files.template)
         .and_then(|template| Ok((template, Engine::new(&model, &files, size)?)));
     let (template, engine) = match started {
         Ok(started) => started,
@@ -309,6 +310,10 @@ impl<'m> Engine<'m> {
             .map_or((job.prompt.as_str(), ""), |at| job.prompt.split_at(at));
         let head = self.model.vocab().tokenize(head.as_bytes(), true, true);
         let (chunks, _bitmaps) = if tail.is_empty() {
+            ensure!(
+                job.images.is_empty(),
+                "the model's chat template left out the request's image"
+            );
             (None, Vec::new())
         } else {
             let mtmd = self.mtmd.as_ref().context("this model reads no images")?;

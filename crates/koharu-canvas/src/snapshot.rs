@@ -13,8 +13,9 @@ use kurbo::{BezPath, Point, Rect, Shape as _, Size};
 
 use crate::control::{Control, Resize};
 
-/// What `Canvas::show` shows. The host makes it from the session the frame
-/// drew, on its own thread, so the canvas's never waits on the session.
+/// What `Canvas::show` shows. The host makes it from the session and the
+/// project the frame drew, on its own thread, so the canvas's never waits on
+/// the session.
 pub struct Snapshot {
     frame: Frame,
     page: Page,
@@ -30,8 +31,7 @@ pub struct Snapshot {
 
 impl Snapshot {
     /// `None` when the frame's page is gone.
-    pub fn new(frame: Frame, session: &Session) -> Option<Self> {
-        let project = session.project();
+    pub fn new(frame: Frame, session: &Session, project: Project) -> Option<Self> {
         let page = project.page(frame.page()).ok()?.clone();
         let mut walk = Walk {
             frame: &frame,
@@ -90,12 +90,19 @@ impl Snapshot {
         &self.controls
     }
 
-    /// The topmost control a click at `page` picks.
+    /// The topmost control a click at `page` picks: a raster's only where it
+    /// has a pixel, as Photoshop's Auto-Select picks one, so the repairs on a
+    /// page's bottom raster don't take a click on the art between them.
     pub(crate) fn hit(&self, page: Point) -> Option<&Control> {
-        self.controls
-            .iter()
-            .rev()
-            .find(|control| control.picks && !control.locked && control.contains(page))
+        let painted = |layer| match self.layer(layer).map(|layer| &layer.content) {
+            Some(Content::Raster(_)) => {
+                (self.frame.layer(layer)).is_some_and(|drawn| drawn.paints(page))
+            }
+            _ => true,
+        };
+        self.controls.iter().rev().find(|control| {
+            control.picks && !control.locked && control.contains(page) && painted(control.layer)
+        })
     }
 
     /// The topmost control of `layer`.

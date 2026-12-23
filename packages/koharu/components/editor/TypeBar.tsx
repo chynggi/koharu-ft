@@ -5,30 +5,30 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ALargeSmall,
   Bold,
   ChevronDown,
+  ChevronsLeftRight,
   Italic,
+  MoreHorizontal,
   Pilcrow,
   RefreshCw,
   RemoveFormatting,
   Type,
-  SquareSlash,
+  TypeOutline,
+  UnfoldHorizontal,
+  UnfoldVertical,
 } from 'lucide-react'
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { menuGutter, menuItem, menuList } from '@/components/controls/barMenu'
 import { Choice } from '@/components/controls/Choice'
 import { ColorWell } from '@/components/controls/ColorWell'
 import { FontPicker } from '@/components/controls/FontPicker'
+import { PresetField } from '@/components/controls/PresetField'
 import { RubyField } from '@/components/controls/RubyField'
+import { SavedStyles } from '@/components/controls/SavedStyles'
 import { ContextBar } from '@/components/editor/ContextBar'
 import { toHex, toRgba } from '@/lib/color'
 import {
@@ -39,8 +39,10 @@ import {
   letteringOf,
   walkLayers,
 } from '@/lib/document'
+import { preview } from '@/lib/preview'
 import { readPage, send, useFonts, usePage, useProject } from '@/lib/queries'
-import { setFit, setStyle, updateLettering, updateStyle } from '@/lib/scene'
+import { savedPart } from '@/lib/savedStyles'
+import { previewStyle, setFit, setStyle, updateLettering, updateStyle } from '@/lib/scene'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import {
@@ -57,6 +59,7 @@ import {
 import {
   commands,
   type Align,
+  type Bounds,
   type CharKey,
   type CharStyle,
   type Direction,
@@ -80,7 +83,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@koharu/ui/components/dropdown-menu'
-import { NumberField, NumberFieldGroup, NumberFieldInput } from '@koharu/ui/components/number-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@koharu/ui/components/popover'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { Toggle } from '@koharu/ui/components/toggle'
@@ -185,7 +187,32 @@ export function TypeBar() {
     // A mark can't unset a value, so no border on some characters is a border no wide.
     const marked = patch.stroke === null ? { ...patch, stroke: undefined, stroke_width: 0 } : patch
     send(commands.styleTyping, marked)
+    // The characters take a size when the text is committed, and their frame stops fitting it now.
+    if (patch.size != null && fitted) send(setFit, editable, 'none')
   }
+  const change = (patch: TextStyle) => (patch.chars ? applyChars(patch.chars) : apply(patch))
+
+  // Where the bar stands while the page shows a number being chosen, since the texts may grow under
+  // it and take it from the pointer: until the pointer leaves it, or others are selected.
+  const [held, setHeld] = useState<Bounds | null>(null)
+  useEffect(() => setHeld(null), [selectedIds])
+  /** Shows what `change` would make of `patch`. */
+  const show = (patch: TextStyle) => {
+    setHeld((held) => held ?? selectionBounds)
+    if (typing && patch.chars) send(commands.previewTyping, patch.chars)
+    else send(previewStyle, editable, patch)
+  }
+  /** Shows the page as it is again. */
+  const restore = () => {
+    if (typing) send(commands.previewTyping, null)
+    send(preview, null)
+  }
+  /** A number field's handlers, `styleOf` giving the style of its number. */
+  const choosing = (styleOf: (value: number) => TextStyle) => ({
+    onPreview: (value: number) => show(styleOf(value)),
+    onCancel: restore,
+    onChange: (value: number) => change(styleOf(value)),
+  })
 
   const families = useMemo(() => {
     const available = availableFonts ?? []
@@ -251,22 +278,42 @@ export function TypeBar() {
   }
   const toggleBold = () => applyChars({ weight: bold ? 400 : BOLD })
   const toggleItalic = () => applyChars({ italic: !italic })
-  /** A size typed or stepped, which `setStyle` makes the size the text draws at in the same step.
-   * While typing, the characters take it when the text is committed, and their frame stops
-   * fitting it now. */
-  const setSize = (next: number) => {
-    applyChars({ size: clamp(next, MIN_SIZE, MAX_SIZE) })
-    if (typing && fitted) send(setFit, editable, 'none')
-  }
   // Leading is the paragraph's, a multiple of the size; tracking the characters' own, a mark where
   // they differ.
   const leading = style.line_height ?? AUTO_LEADING
-  const setLeading = (next: number) =>
-    paragraph &&
-    apply({ line_height: Math.round(clamp(next, MIN_LEADING, MAX_LEADING) * 1000) / 1000 })
   const tracking = mixed.has('tracking') ? null : (chars.tracking ?? 0)
-  const setTracking = (next: number) =>
-    applyChars({ tracking: clamp(next, MIN_TRACKING, MAX_TRACKING) })
+  const border = (width: number) => ({
+    chars: { stroke_width: width, stroke: stroke ?? toRgba(WHITE) },
+  })
+  const secondBorder = (width: number) => ({
+    chars: { outer_stroke_width: width, outer_stroke: outer ?? toRgba(BLACK) },
+  })
+  // What a saved style leaves out: what the texts don't share, a border's colour and width being
+  // one value, and a size that Auto chose.
+  const unsaved = new Set<string>(mixed)
+  if (mixed.has('stroke') || mixed.has('stroke_width')) unsaved.add('stroke').add('stroke_width')
+  if (autoFit || mixedFit) unsaved.add('size')
+  for (const key of ['align', 'line_height'] as const) {
+    const values = targets.map((layer) => letteringOf(layer)?.style?.[key])
+    if (new Set(values).size > 1) unsaved.add(key)
+  }
+  // How the text looks, with the font's own values where it sets none.
+  const look: TextStyle = {
+    chars: {
+      family,
+      weight,
+      italic,
+      size,
+      fill: chars.fill ?? toRgba(BLACK),
+      tracking,
+      ...(strokeEnabled ? { stroke, stroke_width: strokeWidth } : { stroke: null }),
+    },
+    align,
+    line_height: style.line_height ?? null,
+  }
+  /** Copies a saved style onto the selected texts, or while typing its character values onto the
+   * selected characters. */
+  const applyLook = (look: TextStyle) => (typing ? applyChars(look.chars ?? {}) : apply(look))
   // With every selected text locked, themselves or by a layer above them, nothing can change: the
   // bar shows their values dimmed and takes no input, as a disabled control does.
   const locked = !typing && targets.length > 0 && editable.length === 0
@@ -275,17 +322,17 @@ export function TypeBar() {
   useShortcut('italic', toggleItalic, styling)
   useShortcut(
     ['biggerType', 'smallerType'],
-    (key) => size !== null && setSize(size + steps[key]),
+    (key) => size !== null && change(sizeStyle(size + steps[key])),
     styling,
   )
   useShortcut(
     ['tighterLeading', 'looserLeading'],
-    (key) => setLeading(leading + steps[key] / (chars.size ?? 24)),
+    (key) => change(leadingStyle(leading + steps[key] / (chars.size ?? 24))),
     styling,
   )
   useShortcut(
     ['tighterTracking', 'looserTracking'],
-    (key) => tracking !== null && setTracking(tracking + steps[key]),
+    (key) => tracking !== null && change(trackingStyle(tracking + steps[key])),
     styling,
   )
   useShortcut(
@@ -299,9 +346,10 @@ export function TypeBar() {
   // Two rows, in the order of Photoshop's type options bar: the style, the font, its weight, its
   // size, and its leading above, the numbers as narrow as they are so the style's and the font's
   // names have room; below, bold, italic, and the text's colour, a letter over it as Word's font
-  // colour button draws, then the outline settings, the direction, how characters stand in a
-  // column, ruby, and emphasis marks, the alignment, and the tracking, so the rows are about as wide
-  // as each other.
+  // colour button draws, then the edge, as Clip Studio Paint's Edge is a setting of its own with its
+  // colour and width, the letter outlined over its colour, then the direction, how characters stand
+  // in a column, ruby, and emphasis marks, the alignment, and the tracking, so the rows are about as
+  // wide as each other. The saved styles come first below, under the style.
   // Each button group is one cell, its buttons sharing its width, as Pages sets B, I, and U; the rows
   // are as wide as each other: the font menu takes what the upper one leaves, and the lower one
   // stretches its groups to fill it.
@@ -312,7 +360,8 @@ export function TypeBar() {
   return (
     // Every menu's arrow a size down from a field's, over the controls' own, as the bar is compact.
     <ContextBar
-      bounds={shown}
+      bounds={held ?? shown}
+      onPointerLeave={({ buttons }) => buttons === 0 && setHeld(null)}
       aria-label={t('inspector.type')}
       data-testid='type-bar'
       aria-disabled={locked}
@@ -350,7 +399,7 @@ export function TypeBar() {
             <TooltipContent>{t('styles.kernel')}</TooltipContent>
           </Tooltip>
           {/* As wide as its trigger, wider only for a label that needs it, as the weight's list. */}
-          <DropdownMenuContent align='start' className={`min-w-fit ${gutter}`}>
+          <DropdownMenuContent align='start' className={`min-w-fit ${menuGutter}`}>
             {/* Above the styles, which scroll in a list of their own below, so its scrollbar runs
               beside them alone; always there, dimmed while the text sets nothing of its own, as a
               menu shows a command it can't run, so they're found before they're needed. */}
@@ -389,7 +438,7 @@ export function TypeBar() {
                 }
               >
                 {KERNELS.map((value) => (
-                  <DropdownMenuRadioItem key={value} value={value} className={item}>
+                  <DropdownMenuRadioItem key={value} value={value} className={menuItem}>
                     {t(`styles.kernels.${value}`)}
                   </DropdownMenuRadioItem>
                 ))}
@@ -398,7 +447,7 @@ export function TypeBar() {
           </DropdownMenuContent>
         </DropdownMenu>
         {/* A flex box, so the inline trigger sets no line box taller than the row's other fields. */}
-        <div className='flex w-40 min-w-0 grow'>
+        <div className='flex w-33 min-w-0 grow'>
           <FontPicker
             value={family}
             families={families}
@@ -416,13 +465,15 @@ export function TypeBar() {
         />
         {/* The size, leading, and tracking fields are as wide as the longest value they show:
         size's 1295.5. */}
-        <div className='w-16 shrink-0'>
+        <div className='w-19.5 shrink-0'>
           <PresetField
             name='font-size'
             testId='type-size'
+            icon={<ALargeSmall />}
             value={size}
             min={MIN_SIZE}
             max={MAX_SIZE}
+            step={1}
             presets={fontSizes}
             label={t('inspector.fontSize')}
             menuLabel={t('inspector.chooseFontSize')}
@@ -435,13 +486,15 @@ export function TypeBar() {
               available: fitted,
               onPick: () => send(setFit, editable, 'best'),
             }}
-            onChange={setSize}
+            {...choosing(sizeStyle)}
           />
         </div>
         {/* Beside the size, as Photoshop's Character panel sets leading. */}
-        <div className='w-16 shrink-0'>
+        <div className='w-19.5 shrink-0'>
           <PresetField
             name='leading'
+            icon={<UnfoldVertical />}
+            step={1}
             value={Math.round(leading * 100)}
             min={MIN_LEADING * 100}
             max={MAX_LEADING * 100}
@@ -455,12 +508,13 @@ export function TypeBar() {
               available: paragraph,
               onPick: () => paragraph && apply({ line_height: null }),
             }}
-            onChange={(next) => setLeading(next / 100)}
+            {...choosing((percent) => leadingStyle(percent / 100))}
           />
         </div>
       </div>
       <div className='flex gap-1.5'>
-        <div className={cn(cell, 'w-20 grow')}>
+        <SavedStyles style={savedPart(look, unsaved)} onApply={applyLook} />
+        <div className={cn(cell, 'w-18 grow')}>
           {(
             [
               [
@@ -509,127 +563,124 @@ export function TypeBar() {
             onChange={(color) => color && applyChars({ fill: toRgba(color) })}
           />
         </div>
-        <Popover>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <PopoverTrigger
-                  aria-label={t('inspector.border')}
-                  className='grid size-6 shrink-0 place-items-center rounded-md border border-input bg-background text-muted-foreground hover:bg-muted'
+        {/* The edge's colour a button wide, its width, and a button for its other settings. */}
+        <div
+          role='group'
+          aria-label={t('inspector.border')}
+          className={cn(cell, 'grid w-27 grow grid-cols-[1.75rem_1fr_1rem] *:w-auto')}
+        >
+          <ColorWell
+            label={t('inspector.borderColor')}
+            size='sm'
+            allowTransparent
+            glyph={<TypeOutline strokeWidth={1.5} className='size-3.5 text-foreground' />}
+            value={strokeEnabled && stroke ? toHex(stroke) : null}
+            onChange={(color) =>
+              applyChars(
+                color === null
+                  ? { stroke: null }
+                  : { stroke: toRgba(color), stroke_width: strokeWidth > 0 ? strokeWidth : 1.5 },
+              )
+            }
+          />
+          <PresetField
+            name='border-width'
+            icon={<ChevronsLeftRight />}
+            step={0.5}
+            value={strokeWidth > 0 ? strokeWidth : 1.5}
+            min={0.5}
+            max={32}
+            presets={borderWidths}
+            label={t('inspector.borderWidth')}
+            menuLabel={t('inspector.chooseBorderWidth')}
+            className='h-5 rounded-[4px] border-0 bg-transparent dark:bg-transparent'
+            {...choosing(border)}
+          />
+          {/* Where the border lies on the letters' edge, how it turns their corners, and a second one
+            around it: the whole text's, also while typing. */}
+          <Popover>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <PopoverTrigger
+                    aria-label={t('inspector.border')}
+                    className='grid place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50'
+                  />
+                }
+              >
+                <MoreHorizontal className='size-3' />
+              </TooltipTrigger>
+              <TooltipContent>{t('inspector.border')}</TooltipContent>
+            </Tooltip>
+            <PopoverContent side='bottom' align='end' className='w-auto gap-1.5 rounded-xl p-2'>
+              <div className='flex items-center gap-1'>
+                <Choice
+                  size='sm'
+                  value={strokePosition}
+                  choices={{
+                    outside: t('inspector.outlineOutside'),
+                    center: t('inspector.outlineCenter'),
+                    inside: t('inspector.outlineInside'),
+                  }}
+                  label={t('inspector.outlinePosition')}
+                  className='min-w-0 flex-1'
+                  onChange={(stroke_position) => apply({ chars: { stroke_position } })}
                 />
-              }
-            >
-              {strokeEnabled && stroke ? (
-                <span
-                  aria-hidden='true'
-                  className='size-3 rounded-[3px] border-2'
-                  style={{ borderColor: toHex(stroke) }}
+                <Choice
+                  size='sm'
+                  value={strokeJoin}
+                  choices={{
+                    round: t('inspector.outlineRound'),
+                    miter: t('inspector.outlineMiter'),
+                    bevel: t('inspector.outlineBevel'),
+                  }}
+                  label={t('inspector.outlineJoin')}
+                  className='min-w-0 flex-1'
+                  onChange={(stroke_join) => apply({ chars: { stroke_join } })}
                 />
-              ) : (
-                <SquareSlash aria-hidden='true' className='size-3.5' />
-              )}
-            </TooltipTrigger>
-            <TooltipContent>{t('inspector.border')}</TooltipContent>
-          </Tooltip>
-          <PopoverContent side='bottom' align='end' className='w-auto gap-1.5 rounded-xl p-2'>
-            <span className='text-[10px] font-medium text-muted-foreground'>
-              {t('inspector.border')}
-            </span>
-            <div className='flex items-center gap-1'>
-              <ColorWell
-                label={t('inspector.borderColor')}
-                size='sm'
-                allowTransparent
-                value={strokeEnabled && stroke ? toHex(stroke) : null}
-                onChange={(color) =>
-                  applyChars(
-                    color === null
-                      ? { stroke: null }
-                      : {
-                          stroke: toRgba(color),
-                          stroke_width: strokeWidth > 0 ? strokeWidth : 1.5,
-                        },
-                  )
-                }
-              />
-              <PresetField
-                name='border-width'
-                value={strokeWidth > 0 ? strokeWidth : 1.5}
-                min={0.5}
-                max={32}
-                presets={borderWidths}
-                label={t('inspector.borderWidth')}
-                menuLabel={t('inspector.chooseBorderWidth')}
-                onChange={(next) =>
-                  applyChars({ stroke_width: next, stroke: stroke ?? toRgba(WHITE) })
-                }
-              />
-            </div>
-            <div className='flex items-center gap-1'>
-              <Choice
-                size='sm'
-                value={strokePosition}
-                choices={{
-                  outside: t('inspector.outlineOutside'),
-                  center: t('inspector.outlineCenter'),
-                  inside: t('inspector.outlineInside'),
-                }}
-                label={t('inspector.outlinePosition')}
-                className='min-w-0 flex-1'
-                onChange={(stroke_position) => apply({ chars: { stroke_position } })}
-              />
-              <Choice
-                size='sm'
-                value={strokeJoin}
-                choices={{
-                  round: t('inspector.outlineRound'),
-                  miter: t('inspector.outlineMiter'),
-                  bevel: t('inspector.outlineBevel'),
-                }}
-                label={t('inspector.outlineJoin')}
-                className='min-w-0 flex-1'
-                onChange={(stroke_join) => apply({ chars: { stroke_join } })}
-              />
-            </div>
-            <span className='text-[10px] font-medium text-muted-foreground'>
-              {t('inspector.secondBorder')}
-            </span>
-            <div className='flex items-center gap-1'>
-              <ColorWell
-                label={t('inspector.secondBorderColor')}
-                size='sm'
-                allowTransparent
-                value={outerEnabled && outer ? toHex(outer) : null}
-                onChange={(color) =>
-                  apply({
-                    chars:
-                      color === null
-                        ? { outer_stroke: null }
-                        : {
-                            outer_stroke: toRgba(color),
-                            outer_stroke_width: outerWidth > 0 ? outerWidth : 1.5,
-                          },
-                  })
-                }
-              />
-              <PresetField
-                name='second-border-width'
-                value={outerWidth > 0 ? outerWidth : 1.5}
-                min={0.5}
-                max={32}
-                presets={borderWidths}
-                label={t('inspector.secondBorderWidth')}
-                menuLabel={t('inspector.secondBorderWidth')}
-                onChange={(next) =>
-                  apply({
-                    chars: { outer_stroke_width: next, outer_stroke: outer ?? toRgba(BLACK) },
-                  })
-                }
-              />
-            </div>
-          </PopoverContent>
-        </Popover>
-        <div className={cn(cell, 'w-28 grow')}>
+              </div>
+              <span className='text-[10px] font-medium text-muted-foreground'>
+                {t('inspector.secondBorder')}
+              </span>
+              <div className='flex items-center gap-1'>
+                <ColorWell
+                  label={t('inspector.secondBorderColor')}
+                  size='sm'
+                  allowTransparent
+                  value={outerEnabled && outer ? toHex(outer) : null}
+                  onChange={(color) =>
+                    apply({
+                      chars:
+                        color === null
+                          ? { outer_stroke: null }
+                          : {
+                              outer_stroke: toRgba(color),
+                              outer_stroke_width: outerWidth > 0 ? outerWidth : 1.5,
+                            },
+                    })
+                  }
+                />
+                <div className='w-19.5'>
+                  <PresetField
+                    name='second-border-width'
+                    icon={<ChevronsLeftRight />}
+                    step={0.5}
+                    value={outerWidth > 0 ? outerWidth : 1.5}
+                    min={0.5}
+                    max={32}
+                    presets={borderWidths}
+                    label={t('inspector.secondBorderWidth')}
+                    menuLabel={t('inspector.secondBorderWidth')}
+                    onPreview={(width) => send(previewStyle, editable, secondBorder(width))}
+                    onCancel={restore}
+                    onChange={(width) => apply(secondBorder(width))}
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+        <div className={cn(cell, 'w-26 grow')}>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -691,7 +742,7 @@ export function TypeBar() {
             onPick={(emphasis) => applyChars({ emphasis })}
           />
         </div>
-        <div role='group' aria-label={t('inspector.alignment')} className={cn(cell, 'w-18 grow')}>
+        <div role='group' aria-label={t('inspector.alignment')} className={cn(cell, 'w-16.5 grow')}>
           {(
             [
               [
@@ -732,16 +783,18 @@ export function TypeBar() {
           ))}
         </div>
         {/* Under the leading, as Photoshop's Character panel sets tracking. */}
-        <div className='w-16 shrink-0'>
+        <div className='w-19.5 shrink-0'>
           <PresetField
             name='tracking'
+            icon={<UnfoldHorizontal />}
+            step={1}
             value={tracking}
             min={MIN_TRACKING}
             max={MAX_TRACKING}
             presets={trackings}
             label={t('inspector.tracking')}
             menuLabel={t('inspector.chooseTracking')}
-            onChange={setTracking}
+            {...choosing(trackingStyle)}
           />
         </div>
       </div>
@@ -886,10 +939,10 @@ function SampleMenu<T extends string>({
           {value !== null && <span className='ml-2 opacity-60'>{name(value)}</span>}
         </TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align='start' className={list}>
+      <DropdownMenuContent align='start' className={menuList}>
         <DropdownMenuRadioGroup value={value ?? ''} onValueChange={(next) => onPick(next as T)}>
           {values.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} className={cn(item, 'gap-2')}>
+            <DropdownMenuRadioItem key={option} value={option} className={cn(menuItem, 'gap-2')}>
               {/* Each sample starts at the column's start, so a character without a mark stands
                 where the marked ones do. */}
               <span className='grid w-4 shrink-0 items-center justify-items-start'>
@@ -967,6 +1020,17 @@ const leadings = [80, 90, 100, 110, 120, 130, 140, 150, 175, 200]
 const MIN_TRACKING = -1000
 const MAX_TRACKING = 10000
 const trackings = [-100, -75, -50, -25, -10, 0, 10, 25, 50, 75, 100, 200]
+/** The style a number gives, kept within what its field takes: a size, leading as a multiple of the
+ * size, and tracking. */
+const sizeStyle = (size: number): TextStyle => ({
+  chars: { size: clamp(size, MIN_SIZE, MAX_SIZE) },
+})
+const leadingStyle = (leading: number): TextStyle => ({
+  line_height: Math.round(clamp(leading, MIN_LEADING, MAX_LEADING) * 1000) / 1000,
+})
+const trackingStyle = (tracking: number): TextStyle => ({
+  chars: { tracking: clamp(tracking, MIN_TRACKING, MAX_TRACKING) },
+})
 /** How far each of Photoshop's type keys steps its value: the size a pixel, leading two pixels of
  * the size, and tracking 20 thousandths of an em. */
 const steps = {
@@ -981,135 +1045,3 @@ const steps = {
 const aligns = { alignStart: 'start', alignCenter: 'center', alignEnd: 'end' } as const
 /** The border widths the width field lists. */
 const borderWidths = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32]
-/** A bar's menu item that picks a value: the chosen one shows as a select's chosen item does, its
- * tick left out, which a list as narrow as its field has no room for. */
-const item =
-  'pr-2 data-checked:bg-accent data-checked:text-accent-foreground [&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden'
-/** While a menu's list scrolls, its items stop short of the scrollbar, which ScrollArea draws over
- * what it scrolls. */
-const gutter =
-  '[&_[data-slot=scroll-area][data-has-overflow-y]_[data-slot=scroll-area-content]]:pr-2.5'
-/** A bar's menu of such items: as wide as what opens it, wider only for a label that needs it, and no
- * taller than 20rem, which caps the scroll area itself, as the menu's box would only clip it. */
-const list = `min-w-fit [&_[data-slot=scroll-area-viewport]]:max-h-[min(20rem,var(--available-height))] ${gutter}`
-
-/** A number typed in, in half steps, or picked from `presets` behind the arrow beside it, as
- * Photoshop's options bar sets a font size. A typed number applies on Enter or on leaving the
- * field, and one outside `min` to `max` goes back. `auto` is a choice above the presets that the
- * field shows by the number it gives, in parentheses, as InDesign shows its auto leading, so it fits
- * a narrow field in any language; by nothing where the selection doesn't share one. `className`
- * restyles its field, as a member of a joined cell draws no outline of its own. */
-function PresetField({
-  name,
-  value,
-  min,
-  max,
-  presets,
-  label,
-  menuLabel,
-  auto,
-  testId,
-  className,
-  onChange,
-}: {
-  name: string
-  /** `null` when the selection doesn't share one. */
-  value: number | null
-  min: number
-  max: number
-  presets: number[]
-  label: string
-  menuLabel: string
-  auto?: {
-    label: string
-    value: number | null
-    active: boolean
-    available: boolean
-    onPick: () => void
-  }
-  testId?: string
-  className?: string
-  onChange: (value: number) => void
-}) {
-  const id = useId()
-  const field = useRef<HTMLDivElement>(null)
-  const shown = auto?.active ? null : value
-  const [draft, setDraft] = useState<number | null>(shown)
-
-  useEffect(() => {
-    setDraft(shown)
-  }, [shown])
-
-  const pick = (choice: string) => {
-    if (choice === 'auto') {
-      setDraft(null)
-      auto?.onPick()
-      return
-    }
-    const preset = Number(choice)
-    setDraft(preset)
-    onChange(preset)
-  }
-
-  const commit = (next: number | null) => {
-    if (next !== null && next >= min && next <= max) onChange(next)
-    else setDraft(shown)
-  }
-
-  return (
-    <NumberField
-      id={id}
-      name={name}
-      className='min-w-0'
-      value={draft}
-      min={min}
-      max={max}
-      step={0.5}
-      onValueChange={setDraft}
-      onValueCommitted={commit}
-    >
-      <Tooltip>
-        <TooltipTrigger render={<NumberFieldGroup ref={field} className={className} />}>
-          <NumberFieldInput
-            data-testid={testId}
-            aria-label={label}
-            placeholder={auto?.active && auto.value !== null ? `(${auto.value})` : undefined}
-            className='px-1 text-left text-ellipsis'
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={menuLabel}
-              className='grid h-full w-4 shrink-0 place-items-center border-l border-input text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground'
-            >
-              <ChevronDown className='size-3' />
-            </DropdownMenuTrigger>
-            {/* Under the whole field and as wide, as a select's list opens, wider only for a
-              label that needs it. */}
-            <DropdownMenuContent anchor={field} align='start' className={list}>
-              <DropdownMenuRadioGroup
-                value={auto?.active ? 'auto' : String(value)}
-                onValueChange={pick}
-              >
-                {auto?.available && (
-                  <DropdownMenuRadioItem value='auto' className={item}>
-                    {auto.label}
-                  </DropdownMenuRadioItem>
-                )}
-                {presets.map((preset) => (
-                  <DropdownMenuRadioItem
-                    key={preset}
-                    value={String(preset)}
-                    className={cn(item, 'tabular-nums')}
-                  >
-                    {preset}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-    </NumberField>
-  )
-}

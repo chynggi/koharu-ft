@@ -1,3 +1,114 @@
+## [0.127.3](https://github.com/koharu-rs/koharu/compare/0.127.2..0.127.3) - 2026-12-21
+
+### 🐛 Bug Fixes
+
+- *(diffusion)* Load stable-diffusion.cpp master-1278, built with ROCm 10.2 - ([218cd78](https://github.com/koharu-rs/koharu/commit/218cd789c63f02d68eca427ccb4c8d34c4141584))
+- *(llama)* Load llama.cpp b13569, built with ROCm 10.2 - ([ed64131](https://github.com/koharu-rs/koharu/commit/ed64131cac4ce65a2c3be787c174868319d461f1))
+- *(torch)* Load LibTorch 2.16 with ROCm 10.2 - ([be233c8](https://github.com/koharu-rs/koharu/commit/be233c8cd31afb573fd2e709136ca3981e9590ce))
+
+## [0.127.2](https://github.com/koharu-rs/koharu/compare/0.127.1..0.127.2) - 2026-12-20
+
+### 🐛 Bug Fixes
+
+- *(diffusion)* Load stable-diffusion.cpp master-1275 - ([6526dba](https://github.com/koharu-rs/koharu/commit/6526dba20299e54a265ac530590beda0d4cdf4a1))
+- *(llama)* Load llama.cpp b13548, which Windows can open on AMD GPUs - ([c941b12](https://github.com/koharu-rs/koharu/commit/c941b12b17515132dff259be2ec1d932d9ef9764))
+
+## [0.127.1](https://github.com/koharu-rs/koharu/compare/0.127.0..0.127.1) - 2026-12-20
+
+### 🐛 Bug Fixes
+
+- *(diffusion)* Load stable-diffusion.cpp master-1266 - ([443b350](https://github.com/koharu-rs/koharu/commit/443b350e76f882497c0eca9403e4f651194599aa))
+- *(hardware)* Run on NVIDIA drivers from CUDA 13.0 - ([5354d30](https://github.com/koharu-rs/koharu/commit/5354d30938175519fa672ca789f8e40f18caa057))
+- *(llama)* Load llama.cpp b13526 - ([c10ee67](https://github.com/koharu-rs/koharu/commit/c10ee679665b26e1760e2e5c5e0aa016600cdabf))
+- *(reader)* Show an imported long strip one page at a time ([#2118](https://github.com/koharu-rs/koharu/issues/2118)) - ([a4cb47a](https://github.com/koharu-rs/koharu/commit/a4cb47a584ce6994031ccb6abd1f214915e92df9))
+
+## [0.127.0](https://github.com/koharu-rs/koharu/compare/0.126.1..0.127.0) - 2026-12-20
+
+### ⛰️  Features
+
+- *(editor)* Act on every selected page or layer from the right-click menu - ([c2fdec0](https://github.com/koharu-rs/koharu/commit/c2fdec09f9a92d853c979e2d8910f9b32ebbff20))
+- *(editor)* Hold Show Original shortcut to compare ([#1981](https://github.com/koharu-rs/koharu/issues/1981)) - ([dfc0984](https://github.com/koharu-rs/koharu/commit/dfc09842242e54411bdee54ec8cf33994fa0c2f5))
+
+### 🐛 Bug Fixes
+
+- *(desktop)* Keep G-SYNC off for Koharu with a profile in NVIDIA's driver, against flicker on OLED displays - ([9a3870d](https://github.com/koharu-rs/koharu/commit/9a3870ddfcd4bbf954fec2f36bb5f685481026b1))
+
+### 🚜 Refactor
+
+- *(runtime)* Call HIP, the CUDA driver, OpenCL, and glibc through -sys crates - ([d282230](https://github.com/koharu-rs/koharu/commit/d28223026a178ac5547d74903952be18bbc7ba02))
+
+### 🎨 Styling
+
+- *(desktop)* Order the window's imports as rustfmt does - ([c142aa4](https://github.com/koharu-rs/koharu/commit/c142aa4f547cc5d394f48c0e05476d20e5fff9bc))
+
+### ⚙️ Miscellaneous Tasks
+
+- Run Cargo through cargo-gc - ([fb2c17d](https://github.com/koharu-rs/koharu/commit/fb2c17d400cba06b868c0a8dea0d2760d8c09fc1))
+
+## [0.126.1](https://github.com/koharu-rs/koharu/compare/0.126.0..0.126.1) - 2026-12-19
+
+### 🐛 Bug Fixes
+
+- *(llm)* Remove Index-Nailong, Qingqiu-MT, Ternary Bonsai, and LFM3 from the catalog - ([4ec0340](https://github.com/koharu-rs/koharu/commit/4ec034064cf8a32294d4ccc05d9bdf59e6713659))
+
+### 📚 Documentation
+
+- Drop the notes on Sakura's language and licence - ([23f4b99](https://github.com/koharu-rs/koharu/commit/23f4b9948a0181cd06661afafc5591bc402b86aa))
+
+## [0.126.0](https://github.com/koharu-rs/koharu/compare/0.125.0..0.126.0) - 2026-12-19
+
+### ⛰️  Features
+
+- *(llm)* Add Index-Nailong 9B, Sakura 14B, Qingqiu-MT 9B, Ternary Bonsai 2.5 27B, and Inkling 2 Mini - ([98aa38c](https://github.com/koharu-rs/koharu/commit/98aa38cf535b64dd89acc21d6dbc3ffb0db417a6))
+- *(llm)* Add Muse Glimmer 1.5 30B and its uncensored build - ([29d78c9](https://github.com/koharu-rs/koharu/commit/29d78c9b2df9a1dfa13dde7fd83c37c48ad57b93))
+
+### 🐛 Bug Fixes
+
+- *(llama)* Free a draft context before its target, so unloading a model that drafts no longer aborts - ([beb3d4f](https://github.com/koharu-rs/koharu/commit/beb3d4f7dc465431402c6f98cae210a736fde839))
+- *(llama)* Load llama.cpp b13494 - ([380e635](https://github.com/koharu-rs/koharu/commit/380e6355c767b4e1d8f3fc85ae21ee16ae16c55b))
+
+### 🚜 Refactor
+
+- *(llm)* Split reading a local model's reply from its markup's format, and simplify the Gemma 4 call reader - ([ebf8f75](https://github.com/koharu-rs/koharu/commit/ebf8f757a0c219786caa8fcc38b3515892a55a7a))
+
+## [0.125.0](https://github.com/koharu-rs/koharu/compare/0.124.0..0.125.0) - 2026-12-19
+
+### ⛰️  Features
+
+- *(editor)* List what Find finds with each replacement previewed, and show saved styles with samples (#2076, #773, #593) - ([311e7c0](https://github.com/koharu-rs/koharu/commit/311e7c035c33535c1413f3487206015c9f55d9a6))
+- *(editor)* Save a text's style in the browser and apply it to others ([#593](https://github.com/koharu-rs/koharu/issues/593)) - ([59fca15](https://github.com/koharu-rs/koharu/commit/59fca157dcff6302fd6488bd61703acadb43af3e))
+- *(editor)* Change a text's size, leading, tracking, and border width by dragging or the wheel, shown live ([#2087](https://github.com/koharu-rs/koharu/issues/2087)) - ([5c993b1](https://github.com/koharu-rs/koharu/commit/5c993b1981e8721e7a7a85ad40bde3094f65f316))
+- *(editor)* Replace found texts, one or all in one undo step ([#773](https://github.com/koharu-rs/koharu/issues/773)) - ([727c761](https://github.com/koharu-rs/koharu/commit/727c76196939c9933d80c692ffe9d48684be1677))
+- *(editor)* Find texts across pages with Ctrl+F ([#2076](https://github.com/koharu-rs/koharu/issues/2076)) - ([90d2023](https://github.com/koharu-rs/koharu/commit/90d2023eb5bf3e020485b6d8835742ad88c61cfc))
+- *(editor)* Pin the type bar where it's dragged ([#2088](https://github.com/koharu-rs/koharu/issues/2088)) - ([1a997b0](https://github.com/koharu-rs/koharu/commit/1a997b01daf1ac2850b512e25a5105e6a9aacfd3))
+- *(llm)* Translate with a Google Antigravity sign-in through its CLI, downloaded when missing ([#2103](https://github.com/koharu-rs/koharu/issues/2103)) - ([9c82ce9](https://github.com/koharu-rs/koharu/commit/9c82ce9fd51f602f6aad956eda00b163fe2ede70))
+
+### 🐛 Bug Fixes
+
+- *(agent)* Describe a ref briefly in the edit tool's schema, so the tools fit their budget again - ([980757e](https://github.com/koharu-rs/koharu/commit/980757e8da546e1757a9ec36b363ff82ca337271))
+- *(editor)* Repair the layer under the stroke when none is selected, so Remove no longer covers the texts ([#2102](https://github.com/koharu-rs/koharu/issues/2102)) - ([f44a162](https://github.com/koharu-rs/koharu/commit/f44a162dc22246c1b340eefc6fd64b48600f38b4))
+- *(runtime)* Count a download's bytes as they arrive, and end a cancelled one - ([610c709](https://github.com/koharu-rs/koharu/commit/610c7095bae41998152f4fdf00a0f89e341a902f))
+
+### 🚜 Refactor
+
+- *(editor)* Split the type bar's number field and previews out, and drag a number by the pointer's place - ([8e2e3ff](https://github.com/koharu-rs/koharu/commit/8e2e3ff32058b151739053f0902f327676bacc4a))
+
+### 📚 Documentation
+
+- Describe finding and replacing text, dragged type values, the pinned type bar, and saved styles - ([55a733c](https://github.com/koharu-rs/koharu/commit/55a733cba1220848440469516258c2174955efb8))
+
+## [0.124.0](https://github.com/koharu-rs/koharu/compare/0.123.1..0.124.0) - 2026-12-19
+
+### ⛰️  Features
+
+- *(ocr)* Switch PaddleOCR-VL to its manga fine-tune - ([33df1ec](https://github.com/koharu-rs/koharu/commit/33df1ecaa04dbb6ee18a0f0ffd7ee66148508f36))
+- *(ocr)* Add PaddleOCR-VL 1.8 as a recognizer - ([bae7849](https://github.com/koharu-rs/koharu/commit/bae78498743b4f920d327ba120457ef108f255cc))
+
+### 🚜 Refactor
+
+- *(ocr)* Tidy the recognize stage and chat template - ([620f99b](https://github.com/koharu-rs/koharu/commit/620f99bba705483f0dc635fd1342f9d83339488d))
+- Simplify negated conditions and name flag arguments - ([fc75a12](https://github.com/koharu-rs/koharu/commit/fc75a12cccb28fd1f7837f613cf1539144f63507))
+
 ## [0.123.1](https://github.com/koharu-rs/koharu/compare/0.123.0..0.123.1) - 2026-12-17
 
 ### 🐛 Bug Fixes

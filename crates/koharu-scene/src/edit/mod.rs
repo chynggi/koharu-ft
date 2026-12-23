@@ -151,16 +151,6 @@ pub enum Op {
     /// one gets one with its source's frame, transform, direction, and style.
     /// Styling and ruby on unchanged characters are kept.
     SetText { layer: Ref, text: String },
-    /// Replace every literal match in translations and text layers as one edit.
-    ReplaceText {
-        text: String,
-        replacement: String,
-        #[serde(default)]
-        match_case: bool,
-        /// None selects the whole project.
-        #[serde(default)]
-        layers: Option<Vec<LayerId>>,
-    },
     /// Replace a text as `set_text` does, with spans, to style some of its
     /// characters or set ruby over them. The spans are the whole text in order,
     /// and a value a span's `attributes` leave out comes from the text's style.
@@ -491,12 +481,6 @@ impl Run<'_, '_> {
                 self.transform_layer(index, layer, *transform)
             }
             Op::SetText { layer, text } => self.set_text(index, layer, text),
-            Op::ReplaceText {
-                text,
-                replacement,
-                match_case,
-                layers,
-            } => self.replace_text(index, text, replacement, *match_case, layers.as_deref()),
             Op::SetRichText { layer, spans } => self.set_rich_text(index, layer, spans),
             Op::SetAttribute {
                 layer,

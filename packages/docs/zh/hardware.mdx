@@ -11,15 +11,15 @@ Koharu 没有纯 CPU 模式：没有受支持的 GPU 时，模型无法运行。
 
 <Tabs>
   <Tab title='NVIDIA'>
-    Windows 和 Linux 支持 CUDA 13.3。只有驱动报告 CUDA 13.3 或更新版本，且 GPU 计算能力达到 7.5
-    或更新时，Koharu 才会使用 CUDA GPU，即需要 Turing 架构或更新的 GPU，以及 R610
+    Windows 和 Linux 支持 CUDA 13。只有驱动报告 CUDA 13.0 或更新版本，且 GPU 计算能力达到 7.5
+    或更新时，Koharu 才会使用 CUDA GPU，即需要 Turing 架构或更新的 GPU，以及 R580
     系列或更新的驱动。查看 NVIDIA
     的[驱动与架构对应表](https://docs.nvidia.com/datacenter/tesla/drivers/cuda-toolkit-driver-and-architecture-matrix.html)并[下载驱动](https://www.nvidia.com/en-us/drivers/)。
   </Tab>
   <Tab title='AMD'>
-    x86-64 的 Windows 和 Linux 支持 ROCm 10.1，具体取决于 GPU、系统与驱动的组合。请安装兼容的 [AMD
+    x86-64 的 Windows 和 Linux 支持 ROCm 10.2，具体取决于 GPU、系统与驱动的组合。请安装兼容的 [AMD
     驱动](https://www.amd.com/en/support)，Koharu 会下载需要的 ROCm 运行时。平台要求请查看 AMD
-    的[兼容性表](https://rocm.docs.amd.com/en/docs-10.1.0/compatibility/compatibility-matrix.html)。
+    的[兼容性表](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html)。
   </Tab>
   <Tab title='Apple 芯片'>Apple 芯片的 macOS 上使用 Metal。</Tab>
   <Tab title='Vulkan'>

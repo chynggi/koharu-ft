@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "ページを選択して開始します。",
+    "moveBar": "バーを移動",
     "notice": {
-      "clone_needs_layer": "コピーを描くテキストブロック、クリーンアップ、またはラスターレイヤーを選択してください。",
       "clone_needs_source": "{{alt}}+クリックでコピー元のきれいな場所を指定してください。",
       "eraser_needs_raster": "消去するにはラスターレイヤーを選択してください。",
       "fill_needs_raster": "塗りつぶすにはラスターレイヤーを選択してください。"
-    }
+    },
+    "unpinBar": "バーの固定を解除"
   },
   "colorPicker": {
     "brushColor": "ブラシカラー",
@@ -135,18 +136,26 @@
     "title": "生成塗りつぶし"
   },
   "find": {
+    "all": "すべて",
+    "allPages": "すべてのページ",
+    "both": "原文と翻訳",
+    "close": "検索を閉じる",
+    "locked": "ロック中のため変更していないテキスト: {{count}}",
     "matchCase": "大文字と小文字を区別",
-    "noResults": "この文字列を含む翻訳はありません。",
-    "page": "{{number}} ページ",
-    "placeholder": "翻訳を検索",
+    "next": "次へ",
+    "none": "見つかりません",
+    "pages": "検索するページ",
+    "previous": "前へ",
     "replace": "置換",
     "replaceAll": "すべて置換",
-    "replacePlaceholder": "置換後の文字列",
-    "searching": "検索中…",
-    "summary": "{{pages}} ページで {{count}} 件",
-    "summary_one": "{{pages}} ページで {{count}} 件",
-    "summary_other": "{{pages}} ページで {{count}} 件",
-    "title": "検索"
+    "replaceWith": "置換後の文字列",
+    "replaced": "変更したテキスト: {{count}}",
+    "results": "検索結果",
+    "scope": "検索範囲",
+    "thisPage": "このページ",
+    "toggleReplace": "置換の表示を切り替え",
+    "wholeWord": "単語単位",
+    "within": "検索するテキスト"
   },
   "fontPicker": {
     "addFavorite": "{{name}} をお気に入りに追加",
@@ -219,6 +228,7 @@
       "paint": "ペイント",
       "perspective": "遠近法",
       "recognize": "OCR",
+      "replace_text": "テキストを置換",
       "resize": "サイズ変更",
       "rotate": "回転",
       "set_glossary": "用語集を編集",
@@ -348,6 +358,12 @@
     "vertical": "縦書き"
   },
   "layers": {
+    "actions": {
+      "hide": "隠す",
+      "lock": "ロック",
+      "show": "表示",
+      "unlock": "ロックを解除"
+    },
     "delete": "{{name}}を削除",
     "edit": "{{name}}を編集",
     "empty": "このページにはレイヤーがありません。",
@@ -395,6 +411,7 @@
     "exportSelected": "選択したページを書き出す",
     "feedback": "フィードバックを送信",
     "file": "ファイル",
+    "find": "検索",
     "fit": "ウィンドウに合わせる",
     "github": "GitHub",
     "glossary": "用語集",
@@ -436,6 +453,8 @@
     "chapterStart": "章の開始",
     "delete": "削除",
     "deleteDescription": "「{{page}}」とそのレイヤーを削除します。元に戻せます。",
+    "deleteSelectedDescription": "選択した{{count}}ページとそのレイヤーを削除します。元に戻せます。",
+    "deleteSelectedTitle": "選択したページを削除しますか？",
     "deleteTitle": "ページを削除しますか？",
     "emptyDescription": "画像ファイルやフォルダーを読み込むかドロップするか、画像を貼り付けてページを追加します。",
     "emptyTitle": "ページがまだありません",
@@ -774,6 +793,7 @@
       "mincho": "明朝系"
     },
     "italic": "{{name}}の斜体",
+    "keepsSize": "サイズは保持",
     "kernel": "書体",
     "kernels": {
       "antique": "アンチック",
@@ -796,6 +816,13 @@
       "textbook": "教科書体",
       "weibei": "魏碑体"
     },
+    "nameStyle": "このテキストのスタイル名",
+    "noneSaved": "保存したスタイルはまだありません。",
+    "rename": "名前を変更",
+    "save": "保存",
+    "saveText": "このテキストのスタイルを保存",
+    "saved": "保存したスタイル",
+    "updateFromText": "このテキストに合わせて更新",
     "updateToMatch": "{{name}}をこのテキストに合わせて更新",
     "weight": "{{name}}の太さ"
   },

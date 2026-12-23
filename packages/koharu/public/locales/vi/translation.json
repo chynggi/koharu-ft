@@ -55,12 +55,13 @@
   },
   "canvas": {
     "empty": "Chọn một trang để bắt đầu.",
+    "moveBar": "Di chuyển thanh",
     "notice": {
-      "clone_needs_layer": "Chọn một khối chữ, nền đã xóa chữ hoặc lớp điểm ảnh để nhân bản lên.",
       "clone_needs_source": "Nhấn {{alt}} và bấm vào một chỗ sạch để lấy mẫu.",
       "eraser_needs_raster": "Chọn một lớp điểm ảnh để dùng tẩy.",
       "fill_needs_raster": "Chọn một lớp điểm ảnh để tô màu."
-    }
+    },
+    "unpinBar": "Bỏ ghim thanh"
   },
   "colorPicker": {
     "brushColor": "Màu cọ",
@@ -135,18 +136,26 @@
     "title": "Tạo nội dung vùng chọn"
   },
   "find": {
-    "matchCase": "Phân biệt chữ hoa và chữ thường",
-    "noResults": "Không có bản dịch nào chứa văn bản này.",
-    "page": "Trang {{number}}",
-    "placeholder": "Tìm trong bản dịch",
+    "all": "Tất cả",
+    "allPages": "Tất cả các trang",
+    "both": "Bản gốc và bản dịch",
+    "close": "Đóng tìm kiếm",
+    "locked": "Số văn bản bị khóa được giữ nguyên: {{count}}",
+    "matchCase": "Phân biệt chữ hoa chữ thường",
+    "next": "Tiếp theo",
+    "none": "Không có kết quả",
+    "pages": "Trang cần tìm",
+    "previous": "Trước đó",
     "replace": "Thay thế",
     "replaceAll": "Thay thế tất cả",
-    "replacePlaceholder": "Thay bằng",
-    "searching": "Đang tìm…",
-    "summary": "{{count}} kết quả trên {{pages}} trang",
-    "summary_one": "{{count}} kết quả trên {{pages}} trang",
-    "summary_other": "{{count}} kết quả trên {{pages}} trang",
-    "title": "Tìm"
+    "replaceWith": "Thay bằng",
+    "replaced": "Số văn bản đã đổi: {{count}}",
+    "results": "Kết quả tìm kiếm",
+    "scope": "Phạm vi tìm",
+    "thisPage": "Trang này",
+    "toggleReplace": "Hiện hoặc ẩn thay thế",
+    "wholeWord": "Cả từ",
+    "within": "Văn bản cần tìm"
   },
   "fontPicker": {
     "addFavorite": "Thêm {{name}} vào mục yêu thích",
@@ -219,6 +228,7 @@
       "paint": "Vẽ",
       "perspective": "Phối cảnh",
       "recognize": "Nhận dạng chữ (OCR)",
+      "replace_text": "Thay thế văn bản",
       "resize": "Đổi kích thước",
       "rotate": "Xoay",
       "set_glossary": "Sửa bảng thuật ngữ",
@@ -348,6 +358,12 @@
     "vertical": "Dọc"
   },
   "layers": {
+    "actions": {
+      "hide": "Ẩn",
+      "lock": "Khóa",
+      "show": "Hiện",
+      "unlock": "Mở khóa"
+    },
     "delete": "Xóa {{name}}",
     "edit": "Sửa {{name}}",
     "empty": "Trang này chưa có lớp.",
@@ -395,6 +411,7 @@
     "exportSelected": "Xuất các trang đã chọn",
     "feedback": "Gửi phản hồi",
     "file": "Tệp",
+    "find": "Tìm",
     "fit": "Vừa cửa sổ",
     "github": "GitHub",
     "glossary": "Bảng thuật ngữ",
@@ -436,6 +453,8 @@
     "chapterStart": "Đầu chương",
     "delete": "Xóa",
     "deleteDescription": "“{{page}}” và các lớp trên trang sẽ bị xóa. Bạn có thể hoàn tác.",
+    "deleteSelectedDescription": "{{count}} trang đã chọn và các lớp trên đó sẽ bị xóa. Bạn có thể hoàn tác.",
+    "deleteSelectedTitle": "Xóa các trang đã chọn?",
     "deleteTitle": "Xóa trang này?",
     "emptyDescription": "Nhập hoặc kéo thả tệp ảnh hay thư mục, hoặc dán ảnh để thêm trang.",
     "emptyTitle": "Chưa có trang nào",
@@ -774,6 +793,7 @@
       "mincho": "Các kiểu chữ in và chữ sách"
     },
     "italic": "Viết nghiêng {{name}}",
+    "keepsSize": "giữ cỡ chữ",
     "kernel": "Kiểu chữ",
     "kernels": {
       "antique": "Kiểu cơ bản (Antique)",
@@ -796,6 +816,13 @@
       "textbook": "Chữ trong sách giáo khoa",
       "weibei": "Chữ khắc bia góc cạnh"
     },
+    "nameStyle": "Đặt tên kiểu của văn bản này",
+    "noneSaved": "Chưa có kiểu nào được lưu.",
+    "rename": "Đổi tên",
+    "save": "Lưu",
+    "saveText": "Lưu kiểu của văn bản này",
+    "saved": "Kiểu đã lưu",
+    "updateFromText": "Cập nhật theo văn bản này",
     "updateToMatch": "Cập nhật {{name}} theo định dạng hiện tại",
     "weight": "Độ đậm của {{name}}"
   },

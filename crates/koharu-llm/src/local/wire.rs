@@ -1,33 +1,30 @@
 //! The wire: a rig request as the prompt the model's chat template renders,
-//! with its sampling settings and grammar, and the reply's parts as rig's
-//! blocks.
+//! with its sampling settings and grammar, and the reply's markup as its parts.
 
 use std::sync::Arc;
 
 use rig_core::{
     catalog::{ModelFacts, ModelSpec},
     completion::{
-        Accepts, CompletionRequest, Effort, FinishReason, OutputSchema, ReplayTarget,
-        ToolDefinition, Usage,
+        Accepts, CompletionRequest, OutputSchema, ReplayTarget, ToolDefinition,
         message::{Api, ToolChoice},
         options::{FinalBody, Mapping, OptionFields, OptionMap, RawAt, Reasoning, request_params},
     },
-    error::{EncodeError, ProviderError},
-    message::{CallId, LocalCallId, ToolName},
-    operation::{Block, Completion, Finish},
-    wire::{
-        Decoder, Descriptor, Flow, Mode, Out, Wire, WireEvent,
-        document::{Reassemble, Serves},
-    },
+    error::EncodeError,
+    operation::Completion,
+    wire::{Descriptor, Mode, Wire},
 };
 use serde_json::{Map, Value, json};
 
 use super::{
     Sampling, conversation,
-    markup::{Call, Item, Markup, Parser},
+    markup::{Call, Item, Markers, Markup, Parser},
     template::{Rendering, Template},
 };
-use crate::KOHARU;
+use crate::{
+    KOHARU,
+    reply::{Document, Part, Reply},
+};
 
 /// The wire: the model's chat template, and what it reads and writes.
 #[derive(Clone, Debug)]
@@ -39,7 +36,7 @@ pub(crate) struct Gguf {
     pub(super) vision: bool,
     /// The sampling settings a request starts from.
     pub(super) defaults: Map<String, Value>,
-    pub(super) markup: Option<&'static Markup>,
+    pub(super) markup: &'static Markup,
     pub(super) facts: ModelFacts,
 }
 
@@ -49,9 +46,8 @@ pub(crate) struct Prompt {
     pub(super) images: Vec<Vec<u8>>,
     pub(super) sampling: Sampling,
     pub(super) schema: Option<String>,
-    /// The markers of the reasoning the reply may write before the schema
-    /// holds it.
-    pub(super) answer_after: Option<(&'static str, &'static str)>,
+    /// The reasoning the reply may write before the schema holds it.
+    pub(super) answer_after: Option<Markers>,
     pub(super) parser: Parser,
 }
 
@@ -85,14 +81,14 @@ impl Wire for Gguf {
         let answer_after = match (&request.output_schema, thinking) {
             (Some(_), true) => Some(
                 self.markup
-                    .and_then(|markup| markup.reasoning)
+                    .reasoning
                     .ok_or_else(|| EncodeError::request("this local model doesn't reason"))?,
             ),
             _ => None,
         };
         let conversation = conversation::conversation(&request.chat_history, &self.marker)
             .map_err(EncodeError::request)?;
-        let text = self
+        let mut text = self
             .template
             .render(&Rendering {
                 messages: &conversation.messages,
@@ -101,14 +97,25 @@ impl Wire for Gguf {
                     .map(|tool| declaration(tool))
                     .collect::<Vec<_>>(),
                 thinking,
-                effort: sampling.reasoning_effort.map(effort_name),
+                effort: (self.markup.effort)(sampling.reasoning_effort.filter(|_| thinking)),
                 target: target.as_deref(),
+                image: self.markup.image.map(|image| (self.marker.as_str(), image)),
             })
             .map_err(|error| EncodeError::request(format!("{error:#}")))?;
-        let parser = match (self.markup, request.output_schema.is_some()) {
-            (Some(markup), false) => Parser::new(markup, tools, &text),
-            (Some(markup), true) if answer_after.is_some() => Parser::answer(markup, &text),
-            _ => Parser::plain(),
+        // A schema holds no heading, so the prompt says whom the reply is to.
+        // Without reasoning that's the user, unless it could be a tool, as
+        // proposed for llama.cpp (ggml-org/llama.cpp#35191).
+        if let Some(messages) = self.markup.messages {
+            text.push_str(match (thinking, &request.output_schema, tools.as_slice()) {
+                (true, Some(_), _) => messages.to_self,
+                (false, _, []) => messages.to_user,
+                _ => "",
+            });
+        }
+        let parser = match (answer_after, &request.output_schema) {
+            (Some(reasoning), _) => Parser::answer(reasoning, &text),
+            (None, Some(_)) => Parser::default(),
+            (None, None) => Parser::new(self.markup, tools, &text),
         };
         let schema = request.output_schema.map(grammar).transpose()?;
         Ok(Prompt {
@@ -279,37 +286,6 @@ impl ReplayTarget for Gguf {
     }
 }
 
-/// The names Qwen 3.8's and Qwen 4's templates read: Qwen 3.8's reads high as
-/// xhigh, and Qwen 4's refuses medium. The others ignore `reasoning_effort`.
-fn effort_name(effort: Effort) -> &'static str {
-    match effort {
-        Effort::Minimal | Effort::Low => "low",
-        Effort::Medium => "medium",
-        Effort::High => "high",
-        _ => "xhigh",
-    }
-}
-
-/// One piece of a reply, on its way from the engine to rig.
-#[derive(Clone, Debug)]
-pub(crate) enum Part {
-    Text(String),
-    Reasoning(String),
-    Call {
-        name: String,
-        arguments: String,
-        /// Whether the call closed before the reply ended.
-        finished: bool,
-    },
-    /// The reply ended: at an end-of-generation token, or at its token limit
-    /// or the end of its sequence's context.
-    End {
-        length: bool,
-        prompt_tokens: u64,
-        output_tokens: u64,
-    },
-}
-
 impl From<Item> for Part {
     fn from(item: Item) -> Self {
         match item {
@@ -329,146 +305,20 @@ impl From<Item> for Part {
     }
 }
 
-/// The decoder: a reply's parts as rig's blocks, then the end.
-#[derive(Default)]
-pub(crate) struct Reply {
-    called: bool,
-    /// The call the reply ended in the middle of.
-    open: Option<usize>,
-}
-
-impl Decoder<Completion, Part> for Reply {
-    type Event = Part;
-
-    fn classify(&self, frame: Part) -> WireEvent<Part> {
-        WireEvent::Known(frame)
-    }
-
-    fn decode(&mut self, part: Part, mut out: Out<'_, Completion>) -> Result<Flow, ProviderError> {
-        match part {
-            Part::Text(text) => {
-                out.run(Block::Text, &text)?;
-                Ok(Flow::More)
-            }
-            Part::Reasoning(text) => {
-                out.run(Block::Reasoning { redacted: false }, &text)?;
-                Ok(Flow::More)
-            }
-            Part::Call {
-                name,
-                arguments,
-                finished,
-            } => {
-                out.end_run()?;
-                let block = Block::Call {
-                    // These models write no ids.
-                    id: CallId::Local(LocalCallId::new()),
-                    name: ToolName::new(&name).map_err(|error| {
-                        ProviderError::Provider(format!("the model named a bad tool: {error}"))
-                    })?,
-                };
-                let index = out.fresh_index();
-                // rig reads arguments that aren't JSON as a malformed call and
-                // answers it, so they don't end the reply.
-                out.open(index, block, Value::Null)?;
-                out.push(index, &arguments)?;
-                if finished {
-                    out.finish(index)?;
-                } else {
-                    self.open = Some(index);
-                }
-                self.called = true;
-                Ok(Flow::More)
-            }
-            Part::End {
-                length,
-                prompt_tokens,
-                output_tokens,
-            } => {
-                out.end_run()?;
-                // A call the token limit cut stays open, so rig doesn't run it.
-                // One the model left unclosed itself is as it meant it.
-                if let Some(index) = self.open.take()
-                    && !length
-                {
-                    out.finish(index)?;
-                }
-                let mut usage = Usage::default();
-                usage.input_tokens = Some(prompt_tokens);
-                usage.output_tokens = Some(output_tokens);
-                Ok(out.end(Finish {
-                    usage,
-                    reason: Some(if length {
-                        FinishReason::Length
-                    } else if self.called {
-                        FinishReason::ToolCalls
-                    } else {
-                        FinishReason::Stop
-                    }),
-                    ..Finish::default()
-                }))
-            }
-        }
-    }
-}
-
-/// The reply as one document: what it said, and how it ended.
-#[derive(Default)]
-pub(crate) struct Document {
-    text: String,
-    reasoning: String,
-    calls: Vec<Value>,
-    end: Option<Value>,
-}
-
-impl Serves<Completion> for Document {}
-
-impl Reassemble<Part> for Document {
-    fn absorb(&mut self, part: &Part) {
-        match part {
-            Part::Text(text) => self.text.push_str(text),
-            Part::Reasoning(text) => self.reasoning.push_str(text),
-            Part::Call {
-                name, arguments, ..
-            } => {
-                self.calls
-                    .push(json!({"name": name, "arguments": arguments}));
-            }
-            Part::End {
-                length,
-                prompt_tokens,
-                output_tokens,
-            } => {
-                self.end = Some(json!({
-                    "length": length,
-                    "prompt_tokens": prompt_tokens,
-                    "output_tokens": output_tokens,
-                }));
-            }
-        }
-    }
-
-    fn finish(self) -> Value {
-        json!({
-            "text": self.text,
-            "reasoning": self.reasoning,
-            "calls": self.calls,
-            "end": self.end,
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
     use rig_core::{
         completion::{AssistantContent, Message},
-        message::StopReason,
+        message::{StopReason, ToolName},
     };
     use serde_json::json;
 
     use super::*;
-    use crate::local::{markup::FUNCTION_TAGS, scripted::scripted};
+    use crate::local::{
+        markup::{FUNCTION_TAGS, MUSE},
+        scripted::scripted,
+    };
 
     fn tool() -> Arc<ToolDefinition> {
         Arc::new(ToolDefinition::new(
@@ -564,6 +414,24 @@ mod tests {
         let schema = schemars::Schema::try_from(json!({"type": "object"})).unwrap();
         let request = with_tools().output_schema(schema);
         assert!(script.model.call(request).await.is_err());
+    }
+
+    /// Muse Glimmer's model heads its own messages, which a grammar would keep
+    /// it from, so the prompt heads a reply held to a schema.
+    #[tokio::test]
+    async fn the_prompt_heads_a_reply_to_a_schema() {
+        let script = scripted(
+            Some(&MUSE),
+            4096,
+            vec![Ok("{}"), Ok(" to=user<|message|>Hi")],
+        );
+        let schema = schemars::Schema::try_from(json!({"type": "object"})).unwrap();
+        let request = CompletionRequest::new("Hi").output_schema(schema);
+        assert_eq!(script.model.call(request).await.unwrap().text(), "{}");
+        let _ = script.model.call(with_tools()).await.unwrap();
+        let prompts = script.prompts.lock().unwrap();
+        assert!(prompts[0].ends_with(" to=user<|message|>"));
+        assert!(!prompts[1].ends_with(" to=user<|message|>"));
     }
 
     /// The grammar holds such a reply to JSON, where `<think>` is only text.
