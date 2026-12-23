@@ -1910,15 +1910,15 @@ export const commands = {
     runner('get_font_preview', (invokeOptions) =>
       invoke<ArrayBuffer>('get_font_preview', { family }, invokeOptions),
     ),
-  /** Picks an image and fills the shapes `layers` with it, each tile at the image's own size from the shape's top-left, as Photoshop's pattern fill at 100%, in one undo step. */
-  fillWithPattern: (layers: LayerId[]) =>
-    runner('fill_with_pattern', (invokeOptions) =>
-      invoke<null>('fill_with_pattern', { layers }, invokeOptions),
-    ),
   /** `letters` as `style` draws them, as WebP, which shows a saved style. */
   getStyleSample: (style: CharStyle, letters: string) =>
     runner('get_style_sample', (invokeOptions) =>
       invoke<ArrayBuffer>('get_style_sample', { style, letters }, invokeOptions),
+    ),
+  /** Picks an image and fills the shapes `layers` with it, each tile at the image's own size from the shape's top-left, as Photoshop's pattern fill at 100%, in one undo step. */
+  fillWithPattern: (layers: LayerId[]) =>
+    runner('fill_with_pattern', (invokeOptions) =>
+      invoke<null>('fill_with_pattern', { layers }, invokeOptions),
     ),
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
