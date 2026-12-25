@@ -1,22 +1,30 @@
 //! A conversation kept inside a model's context window, with rig-memory's
 //! compaction: nothing in rig's agent runs it, so this does.
 
-use std::{slice, sync::Arc};
+use std::{borrow::Borrow, sync::Arc};
 
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Error, Result};
 use rig_core::{
-    catalog::ModelSpec,
+    catalog::{ModelSpec, ReasoningSupport},
     completion::{Message, Usage},
     conversation::Conversation,
     driver::DynModel,
     operation::Completion,
 };
 use rig_memory::{
-    CompactionPreparation, CompactionSettings, SummaryState, apply_summary, estimate_tokens,
-    find_cut_point, prepare_compaction, summary_author, summary_request, summary_text,
+    CompactionCut, CompactionSettings, apply_summary, extract_summary, find_cut_point,
+    may_keep_from, message_estimate, plan_compaction_at, summarized_prefix, summary_author,
+    summary_request,
 };
 
 use crate::TRANSLATION;
+
+/// The smallest window a summary is asked for in. rig leaves 4,096 tokens of it
+/// for the reply and 4,096 for an estimate that falls short, so in 8,192 the
+/// request holds none of the conversation (`summary_request`,
+/// crates/rig-memory/src/compaction.rs at d9e6da6c). This leaves the messages
+/// as much as the reply.
+const SUMMARY_WINDOW: u32 = 3 * 4_096;
 
 /// A conversation that fits the model it's sent to.
 ///
@@ -25,7 +33,7 @@ use crate::TRANSLATION;
 pub struct Context {
     conversation: Conversation,
     /// The tokens a provider last reported, and how many messages they cover.
-    /// rig's estimate of 4 characters a token undercounts Japanese and Chinese,
+    /// rig's estimate of 4 bytes a token undercounts Japanese and Chinese,
     /// so it only stands in for what comes after them.
     count: Option<(u64, usize)>,
 }
@@ -59,7 +67,7 @@ impl Context {
         let Some(spec) = model.spec() else {
             return;
         };
-        let tokens = self.tokens() + estimate_tokens(slice::from_ref(next));
+        let tokens = self.tokens() + estimate_tokens(&[next]);
         let over = spec
             .input_limit()
             .is_some_and(|limit| compaction(spec).should_compact(tokens, limit.into()));
@@ -76,8 +84,8 @@ impl Context {
         self.compact_with(model, spec, true).await
     }
 
-    /// Summarizes older messages, or, for a model whose spec says it only
-    /// translates, which can't summarize, drops them, keeping the newest.
+    /// Summarizes older messages, or drops them for a model that can't, keeping
+    /// the newest.
     async fn compact_with(
         &mut self,
         model: &DynModel<Completion>,
@@ -85,11 +93,19 @@ impl Context {
         refused: bool,
     ) -> Result<()> {
         let keep = self.keep(spec, refused);
-        if spec.details.kind.as_deref() == Some(TRANSLATION) {
-            self.drop_turns(keep, refused);
+        if !summarizes(spec) {
+            self.drop_turns(keep);
             return Ok(());
         }
-        let Some(plan) = prepare_compaction(&self.conversation, keep, refused) else {
+        let messages = self.conversation.messages();
+        let end = messages.len();
+        let range = (summarized_prefix(&self.conversation), end);
+        let mut cut = find_cut_point(messages, range, keep);
+        // A last message that fills what's kept would be refused again.
+        if refused && cut + 1 == end {
+            cut = end;
+        }
+        let Some(plan) = plan_compaction_at(&self.conversation, cut) else {
             return Ok(());
         };
         let summary = summarize(&plan, model, spec)
@@ -101,16 +117,19 @@ impl Context {
         Ok(())
     }
 
-    /// Drops the oldest turns, keeping about `keep` tokens of the newest.
-    fn drop_turns(&mut self, keep: u64, refused: bool) {
+    /// Drops the oldest turns, keeping about `keep` tokens of the newest and at
+    /// least the last turn.
+    fn drop_turns(&mut self, keep: u64) {
         let messages = self.conversation.messages();
-        let cut = find_cut_point(messages, (0, messages.len()), keep, refused);
-        // The cut may be at a reply, but a reply stays with the turn it answers.
-        let turn = messages
-            .iter()
-            .take(cut + 1)
-            .rposition(|message| matches!(**message, Message::User { .. }));
-        if let Some(turn @ 1..) = turn {
+        let cut = find_cut_point(messages, (0, messages.len()), keep);
+        // The cut may be at a reply, but a reply stays with the turn it answers,
+        // and so do its tool calls' results, which are user messages too.
+        let turn = (1..messages.len()).rfind(|&at| {
+            at <= cut
+                && matches!(*messages[at], Message::User { .. })
+                && may_keep_from(messages, at)
+        });
+        if let Some(turn) = turn {
             self.conversation
                 .splice(..turn, std::iter::empty(), summary_author());
             self.count = None;
@@ -118,8 +137,8 @@ impl Context {
     }
 
     /// How many tokens of the newest messages a compaction keeps, as rig
-    /// estimates them, which can make a quarter as many of Japanese and Chinese
-    /// as the provider counted.
+    /// estimates them, which can make fewer of Japanese and Chinese than the
+    /// provider counted.
     fn keep(&self, spec: &ModelSpec, refused: bool) -> u64 {
         let estimate = estimate_tokens(self.messages());
         let keep = compaction(spec).keep_recent_tokens;
@@ -157,30 +176,50 @@ pub fn compaction(spec: &ModelSpec) -> CompactionSettings {
     settings
 }
 
-/// What `plan` summarizes, in one call, the earlier part of a turn it splits
-/// included.
+/// Whether the model `spec` describes can summarize a conversation: one that
+/// only translates can't, nor one with too small a window.
+fn summarizes(spec: &ModelSpec) -> bool {
+    spec.details.kind.as_deref() != Some(TRANSLATION)
+        && spec
+            .context_window
+            .or(spec.input_limit())
+            .is_none_or(|window| window >= SUMMARY_WINDOW)
+}
+
+/// rig's estimate of `messages`' tokens, as a [`compaction`] counts what it
+/// keeps: without the 4 rig otherwise adds to each message.
+pub fn estimate_tokens(messages: &[impl Borrow<Message>]) -> u64 {
+    messages
+        .iter()
+        .map(|message| message_estimate(message.borrow()).saturating_sub(4) as u64)
+        .sum()
+}
+
+/// What `plan` summarizes, in one call.
 async fn summarize(
-    plan: &CompactionPreparation,
+    plan: &CompactionCut,
     model: &DynModel<Completion>,
     spec: &ModelSpec,
-) -> Result<SummaryState> {
-    let older: Vec<_> = plan
-        .to_summarize
-        .iter()
-        .chain(&plan.turn_prefix)
-        .cloned()
-        .collect();
-    let previous = plan.previous.as_ref();
-    let request = summary_request(&older, (previous, ""), spec, None, None)?;
+) -> Result<String> {
+    let previous = plan.previous.as_deref();
+    let mut request = summary_request(&plan.messages, (previous, ""), spec, None, None)?;
+    // rig asks a model whose reasoning levels it doesn't know for a low one,
+    // which a local model would think at and a hosted one may refuse.
+    if matches!(spec.reasoning, ReasoningSupport::Unknown { .. }) {
+        request.options.reasoning = None;
+    }
     let response = model.stream(request)?.finish().await?;
-    Ok(SummaryState {
-        summary: summary_text(&response, "the summary")?,
-        ..SummaryState::default()
-    })
+    extract_summary(&response).map_err(Error::msg)
 }
 
 #[cfg(test)]
 mod tests {
+    use rig_core::{
+        completion::AssistantContent,
+        message::{CallId, LocalCallId, ToolName},
+    };
+    use serde_json::json;
+
     use super::*;
     use crate::local::{
         markup::FUNCTION_TAGS,
@@ -230,7 +269,11 @@ mod tests {
 
     #[tokio::test]
     async fn older_messages_are_summarized() {
-        let script = scripted(Some(&FUNCTION_TAGS), 4000, vec![Ok("The story so far.")]);
+        let script = scripted(
+            Some(&FUNCTION_TAGS),
+            SUMMARY_WINDOW,
+            vec![Ok("The story so far.")],
+        );
         let mut context = Context::default();
         context.record([(turns(40, &"x".repeat(1000)), Usage::default())]);
         context.fit(&script.model, &Message::user("Go on.")).await;
@@ -239,11 +282,13 @@ mod tests {
             panic!("a summary");
         };
         assert!(format!("{content:?}").contains("The story so far."));
-        assert!(context.tokens() < 3000);
+        assert!(context.tokens() < 4000);
+        let prompts = script.prompts.lock().unwrap();
+        assert!(prompts[0].contains("[User]: xxx"));
     }
 
-    /// rig's estimate of these messages is a quarter of what they take, and
-    /// within it nothing would be cut.
+    /// rig's estimate of these messages is three quarters of what they take,
+    /// and by it 37 of them would be kept.
     #[tokio::test]
     async fn japanese_is_kept_by_what_the_provider_counted() {
         let script = scripted(Some(&FUNCTION_TAGS), 32_768, vec![Ok("これまでの話。")]);
@@ -251,7 +296,7 @@ mod tests {
         context.record([(turns(42, &"あ".repeat(300)), usage(25_200))]);
         context.fit(&script.model, &Message::user("次。")).await;
         assert!(
-            context.messages().len() < 40,
+            context.messages().len() < 32,
             "{}",
             context.messages().len()
         );
@@ -259,7 +304,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_summary_that_fails_leaves_the_conversation_as_it_was() {
-        let script = scripted(Some(&FUNCTION_TAGS), 4000, vec![Ok(" ")]);
+        let script = scripted(Some(&FUNCTION_TAGS), SUMMARY_WINDOW, vec![Ok(" ")]);
         let mut context = Context::default();
         context.record([(turns(40, &"x".repeat(1000)), Usage::default())]);
         context.fit(&script.model, &Message::user("Go on.")).await;
@@ -278,6 +323,28 @@ mod tests {
         assert!(kept.len() < 80 && kept.len() % 2 == 0, "{}", kept.len());
         assert!(matches!(*kept[0], Message::User { .. }));
         assert!(context.tokens() < 3000);
+    }
+
+    /// A tool's result is a user message, but starts no turn.
+    #[tokio::test]
+    async fn a_window_too_small_to_summarize_in_drops_whole_turns() {
+        // An empty script: asking the model for a summary panics its thread.
+        let script = scripted(Some(&FUNCTION_TAGS), 8192, Vec::new());
+        let name = ToolName::new("get_page").unwrap();
+        let call = AssistantContent::tool_call("1", name.clone(), json!({}));
+        let id = CallId::Local(LocalCallId::new());
+        let mut messages = turns(20, &"x".repeat(1000));
+        messages.extend([
+            Message::user("Read the page."),
+            Message::from(call),
+            Message::tool_result(id, name, "A page."),
+            Message::assistant("x".repeat(10_000)),
+        ]);
+        let mut context = Context::default();
+        context.record([(messages, Usage::default())]);
+        context.fit(&script.model, &Message::user("Go on.")).await;
+        assert_eq!(context.messages().len(), 4);
+        assert_eq!(*context.messages()[0], Message::user("Read the page."));
     }
 
     #[tokio::test]

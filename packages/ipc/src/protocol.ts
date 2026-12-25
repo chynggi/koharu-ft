@@ -1151,6 +1151,17 @@ export type Pattern = {
   extend?: PaintExtend
 }
 
+/**  One of a release's pets. */
+export type PetId = 'koharu' | 'deepseek'
+
+/**  Whether a pet is out, which one, and how tall she stands. */
+export type PetsConfig = {
+  enabled?: boolean
+  pet?: PetId
+  /**  Her height, in the screen's logical pixels. */
+  size?: number
+}
+
 export type PipelineConfig = {
   detector?: DetectorConfig
   recognizer?: RecognizerConfig
@@ -1213,6 +1224,7 @@ export type Preferences = {
   renderer: RendererConfig
   agent: AgentConfig
   providers: Providers
+  pets: PetsConfig
 }
 
 export type ProjectAnswer = {
@@ -1327,12 +1339,7 @@ export type Reason =
   | { kind: 'architecture'; compute_capability: number; required: number }
 
 /**  The recognizers, by id in the section and by name. */
-export type Recognizer =
-  | 'manga-ocr-ar'
-  | 'manga-ocr-cpt-flex'
-  | 'baberu-ocr'
-  | 'hayai-ocr'
-  | 'paddle-ocr-vl'
+export type Recognizer = 'manga-ocr-cpt-flex' | 'hayai-ocr' | 'paddle-ocr-vl'
 
 export type RecognizerConfig = {
   model?: Recognizer

@@ -15,7 +15,6 @@ publish.workspace = true
 anyhow = { workspace = true }
 fast_image_resize = { workspace = true }
 fs-err = { workspace = true }
-icu_properties = { workspace = true }
 image = { workspace = true }
 imageproc = { workspace = true }
 koharu-diffusion = { workspace = true }
@@ -35,20 +34,11 @@ zip = { workspace = true }
 ab_glyph = { workspace = true }
 clap = { workspace = true }
 criterion = { workspace = true }
-tempfile = { workspace = true }
 tokio = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [[bench]]
 name = "lama"
-harness = false
-
-[[bench]]
-name = "manga_ocr_ar"
-harness = false
-
-[[bench]]
-name = "baberu_ocr"
 harness = false
 
 [[bench]]

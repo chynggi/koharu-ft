@@ -19,9 +19,7 @@ to the code that makes it.
 | Model | Task | Runs on | Upstream |
 |---|---|---|---|
 | Koharu Layout HighRes, an RF-DETR segmenter | text, onomatopoeia, balloons, and panels | libtorch | [RF-DETR], [Koharu Layout] |
-| manga-ocr-ar-experimental | Japanese OCR | libtorch | [manga-ocr-ar] |
 | Manga OCR CPT-flex | Japanese OCR | libtorch | [Manga OCR CPT-flex] |
-| Baberu OCR, with DINOv2 | Japanese OCR | libtorch | [Baberu OCR] |
 | Hayai OCR v2.7 Supernova, with SigLIP2 | Japanese, Chinese, Korean, and English OCR | libtorch | [Hayai OCR] |
 | LaMa, fine-tuned on manga | inpainting | libtorch | [LaMa], as [IOPaint] runs it |
 | Seamless Manga Inpainting, with MangaLineExtraction | inpainting | libtorch | [Manga Inpainting], [MangaLineExtraction], as [IOPaint] runs them |
@@ -34,11 +32,10 @@ to the code that makes it.
 | Ideogram 4.6 dev, with Qwen3-VL 8B and the FLUX.2 autoencoder | generation and editing | stable-diffusion.cpp | [Ideogram 4.6] |
 
 Weights come from Hugging Face at a pinned commit, downloaded the first time a
-model loads. manga-ocr-ar-experimental is CC BY-NC-SA 4.0, Qwen-Image 2.1
-Turbo and Uncensored are under the Qwen Research License, for research and
-evaluation only, and Ideogram 4.6 dev is under Ideogram's Non-Commercial Model
-Agreement, which allows commercial use only below 1 million US dollars in
-annual revenue.
+model loads. Qwen-Image 2.1 Turbo and Uncensored are under the Qwen Research
+License, for research and evaluation only, and Ideogram 4.6 dev is under
+Ideogram's Non-Commercial Model Agreement, which allows commercial use only
+below 1 million US dollars in annual revenue.
 
 ## 2. One lifecycle
 
@@ -79,7 +76,7 @@ a Qwen-Image prompt names.
 Read in November 2026.
 
 - Layout: [RF-DETR], [Koharu Layout]
-- OCR: [manga-ocr-ar], [Manga OCR CPT-flex], [Baberu OCR], [Hayai OCR]
+- OCR: [Manga OCR CPT-flex], [Hayai OCR]
 - Font detection: [YuzuMarker]
 - Inpainting, generation, and editing: [LaMa], [IOPaint], [Manga Inpainting],
   [MangaLineExtraction], [MI-GAN], [PowerPaint], [FLUX.3 Klein], [Qwen-Image],
@@ -87,9 +84,7 @@ Read in November 2026.
 
 [RF-DETR]: https://github.com/roboflow/rf-detr/tree/4ab7c18729de9d02ffd0495795d0831b5630f01b
 [Koharu Layout]: https://huggingface.co/mayocream/koharu-layout-highres
-[manga-ocr-ar]: https://huggingface.co/muscgab/manga-ocr-ar-experimental
 [Manga OCR CPT-flex]: https://huggingface.co/muscgab/manga-ocr-base-CPT-flex/tree/9cc15742f8dc37cb5222a6569839bc774dfc0392
-[Baberu OCR]: https://huggingface.co/genshiai-daichi/baberu-ocr
 [Hayai OCR]: https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova
 [YuzuMarker]: https://github.com/JeffersonQin/YuzuMarker.FontDetection/tree/0a94e165fe2b08d2800b723290eabd120b2d3d58
 [LaMa]: https://github.com/advimman/lama/tree/786f5936b27fb3dacd2b1ad799e4de968ea697e7

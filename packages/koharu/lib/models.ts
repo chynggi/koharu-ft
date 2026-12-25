@@ -6,9 +6,7 @@ export const detectors: Record<Detector, string> = {
 }
 
 export const recognizers: Record<Recognizer, string> = {
-  'manga-ocr-ar': 'Manga OCR AR',
   'manga-ocr-cpt-flex': 'Manga OCR CPT-flex',
-  'baberu-ocr': 'Baberu OCR',
   'hayai-ocr': 'Hayai OCR',
   'paddle-ocr-vl': 'PaddleOCR-VL',
 }

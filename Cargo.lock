@@ -594,7 +594,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot 0.12.5",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "x11rb 0.13.2",
 ]
 
@@ -632,9 +632,9 @@ checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
 
 [[package]]
 name = "arrayvec"
-version = "0.7.8"
+version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "as-raw-xcb-connection"
@@ -1897,7 +1897,7 @@ version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2974,7 +2974,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3288,9 +3288,9 @@ dependencies = [
 
 [[package]]
 name = "fluent-uri"
-version = "0.3.2"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1918b65d96df47d3591bed19c5cca17e3fa5d0707318e4b5ef2eae01764df7e5"
+checksum = "bc74ac4d8359ae70623506d512209619e5cf8f347124910440dbc221714b328e"
 dependencies = [
  "borrow-or-share",
  "ref-cast",
@@ -3696,9 +3696,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 5.3.0",
  "wasip2",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3767,7 +3769,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4191,6 +4193,8 @@ version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 dependencies = [
+ "allocator-api2",
+ "equivalent",
  "foldhash 0.2.0",
 ]
 
@@ -5077,9 +5081,9 @@ checksum = "09e54e57b4c48b40f7aec75635392b12b3421fa26fe8b4332e63138ed278459c"
 
 [[package]]
 name = "imbl"
-version = "7.0.2"
+version = "7.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46bad832b9b463ed9398b8506488cc2e3b897a9d44f13af115f382aac71f4fec"
+checksum = "0f57620c9602ad7ade7ff5ab28d93b44d1de60fa7950e5f361ddeb2993af109e"
 dependencies = [
  "archery",
  "equivalent",
@@ -5299,15 +5303,15 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jieba-macros"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac609bf07c0ff5423f7b8440d343f4852511c5259de22beff6c4cf8fc76bfd52"
+checksum = "7bddd3557ecce91058ebbdd3d2716afe2da4cc80f33d75a79feff3457d249136"
 
 [[package]]
 name = "jieba-rs"
-version = "0.12.0"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5d6b8ad9ac5acb0981fbf92b8576879b9fd76a71f1d72ff916334164e2c0c1d"
+checksum = "394a3e4929d9c07990905ade58faab01b3cb33b0bbbdf0f809aca8a8d81ee22b"
 dependencies = [
  "bytecount",
  "include-flate",
@@ -5665,7 +5669,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "koharu"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "clap",
  "indoc",
@@ -5690,7 +5694,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-agent"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -5724,7 +5728,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-bindgen"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "bindgen",
  "fs-err",
@@ -5736,7 +5740,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-canvas"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5767,7 +5771,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-config"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "age",
  "atomicwrites",
@@ -5789,7 +5793,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-desktop"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "alphanumeric-sort",
  "anyhow",
@@ -5800,6 +5804,7 @@ dependencies = [
  "bytemuck",
  "cef",
  "dirs 7.0.0",
+ "dispatch2",
  "fs-err",
  "futures",
  "globset",
@@ -5814,6 +5819,7 @@ dependencies = [
  "koharu-config",
  "koharu-extensions",
  "koharu-llm",
+ "koharu-pets",
  "koharu-pipeline",
  "koharu-psd",
  "koharu-renderer",
@@ -5826,6 +5832,10 @@ dependencies = [
  "nvidia-profile",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
  "parking_lot 0.13.0",
  "rars",
  "rayon",
@@ -5869,7 +5879,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "image",
  "koharu-diffusion-sys",
@@ -5880,7 +5890,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-diffusion-sys"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5912,7 +5922,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-leptonica"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "image",
  "thiserror 2.0.21",
@@ -5920,7 +5930,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "encoding_rs",
  "enumflags2",
@@ -5936,7 +5946,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llama-sys"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -5944,7 +5954,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-llm"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
@@ -5988,7 +5998,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-ml"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -5996,7 +6006,6 @@ dependencies = [
  "criterion",
  "fast_image_resize",
  "fs-err",
- "icu_properties",
  "image",
  "imageproc",
  "koharu-diffusion",
@@ -6009,7 +6018,6 @@ dependencies = [
  "safetensors",
  "serde",
  "serde_json",
- "tempfile",
  "tokenizers",
  "tokio",
  "tracing-subscriber",
@@ -6017,8 +6025,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "koharu-pets"
+version = "0.128.0-ft.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "fast_image_resize",
+ "fastrand",
+ "fs-err",
+ "image",
+ "koharu-config",
+ "koharu-renderer",
+ "kurbo",
+ "serde",
+ "serde_json",
+ "specta",
+ "spine2d",
+ "wgpu",
+]
+
+[[package]]
 name = "koharu-pipeline"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6046,7 +6074,6 @@ dependencies = [
  "rayon",
  "reqwest",
  "rig-core",
- "rig-memory",
  "schemars 1.2.3",
  "serde",
  "serde_json",
@@ -6063,7 +6090,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-psd"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "craft-psd",
@@ -6082,7 +6109,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-renderer"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "fontique",
@@ -6125,7 +6152,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-runtime"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "amdhip64-sys",
  "anyhow",
@@ -6159,7 +6186,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-scene"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "blake3",
  "color",
@@ -6194,7 +6221,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-sentry"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "sentry",
  "serde",
@@ -6205,7 +6232,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-server"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -6224,7 +6251,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "fs-err",
  "half",
@@ -6238,7 +6265,7 @@ dependencies = [
 
 [[package]]
 name = "koharu-torch-sys"
-version = "0.127.3-ft.1"
+version = "0.128.0-ft.1"
 dependencies = [
  "koharu-bindgen",
  "libloading 0.9.1",
@@ -6290,9 +6317,9 @@ dependencies = [
 
 [[package]]
 name = "kurbo"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
+checksum = "d81955189231c3ba88324091588384f55ff31b2b651958892675a852cc0237ed"
 dependencies = [
  "arrayvec",
  "euclid",
@@ -6429,9 +6456,9 @@ checksum = "32f454fd6831a29c0e827ed075bca2a15be201bd57f4168f0fd1041124eab17e"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libflate"
@@ -6580,9 +6607,9 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 
 [[package]]
 name = "llguidance"
-version = "1.9.1"
+version = "1.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04ede1356c8ee73a0d29ef573dbeb2123a1667cfc3ebfc7e2c41346a6e92c3c8"
+checksum = "200b752300d7540060ae1d502388c8bfd711c9eb65767cb39886627a008546d4"
 dependencies = [
  "anyhow",
  "derivre",
@@ -6797,6 +6824,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "micromap"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2a86d3146ed3995b5913c414f6664344b9617457320782e64f0bb44afd49d74"
+
+[[package]]
 name = "mime"
 version = "0.3.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6939,9 +6972,9 @@ dependencies = [
 
 [[package]]
 name = "mio"
-version = "1.2.4"
+version = "1.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee"
+checksum = "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b"
 dependencies = [
  "libc",
  "log",
@@ -8895,7 +8928,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9316,13 +9349,16 @@ dependencies = [
 
 [[package]]
 name = "referencing"
-version = "0.29.1"
+version = "0.65.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40a64b3a635fad9000648b4d8a59c8710c523ab61a23d392a7d91d47683f5adc"
+checksum = "78ac21c72f1472ef75c8e9dda4102edc47b74103543e22244bacd186f1e117a2"
 dependencies = [
  "ahash",
  "fluent-uri",
- "once_cell",
+ "getrandom 0.3.4",
+ "hashbrown 0.17.1",
+ "itoa",
+ "micromap",
  "parking_lot 0.12.5",
  "percent-encoding",
  "serde_json",
@@ -9491,9 +9527,9 @@ dependencies = [
 
 [[package]]
 name = "rig-agent"
-version = "0.48.0-rc.1"
+version = "0.48.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8a5248f5a55272c691fee3c66b4837b32a4205b1be504be7c4a4cbf14663e96"
+checksum = "e11295ab449cdb1cc5a3120316f55687039cf00780091ebc1b5b0e366c87aa46"
 dependencies = [
  "async-stream",
  "futures",
@@ -9511,11 +9547,10 @@ dependencies = [
 
 [[package]]
 name = "rig-core"
-version = "0.48.0-rc.2"
+version = "0.48.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6942220d763060259c4fc26d35b7e84f77283a66675c168d61b7c0735912eec5"
+checksum = "728c50f3b84eb79a759e523b9cce7f541dcdfa9d6e8af6484c1cdf508283293b"
 dependencies = [
- "async-stream",
  "base64 0.23.1",
  "bytes",
  "fastrand",
@@ -9543,9 +9578,9 @@ dependencies = [
 
 [[package]]
 name = "rig-http"
-version = "0.48.0-rc.2"
+version = "0.48.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38f257117475164a6273d631ec96943d17c81857470a6d050fbafc197b13c2e7"
+checksum = "4eb3d0cc85511080b64d38187dda743b8a19e831062934a55e277fe739589172"
 dependencies = [
  "bytes",
  "futures",
@@ -9560,9 +9595,9 @@ dependencies = [
 
 [[package]]
 name = "rig-memory"
-version = "0.48.0-rc.1"
+version = "0.48.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0834d8e76a65f4c5065e4bbb7826af89c3683263d6978c25a7fc57beb02b961"
+checksum = "a7acbd1cc5868db6693196502eac5bf9bd1b44777fe8c5b6cefbf23067d662d7"
 dependencies = [
  "base64 0.23.1",
  "memchr",
@@ -9574,9 +9609,9 @@ dependencies = [
 
 [[package]]
 name = "rig-reqwest"
-version = "0.48.0-rc.2"
+version = "0.48.0-rc.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9c53d441d3fc1bd747179c068830efceb67b09c9eb48855e077449ed7b349ba"
+checksum = "d4b2eb000b6cec722718f6daac668b4110c25308e486ca1603aa99f300a4095b"
 dependencies = [
  "bytes",
  "futures",
@@ -9783,7 +9818,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9842,7 +9877,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10889,6 +10924,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3"
 
 [[package]]
+name = "spine2d"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a374a230bcdde99d2e25d1a3b6a7b8d9a21a73d4eb075fde67c3536c735a61db"
+dependencies = [
+ "indexmap 2.14.2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spirv"
 version = "0.4.0+sdk-1.4.341.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11204,9 +11249,9 @@ dependencies = [
 
 [[package]]
 name = "tar"
-version = "0.4.46"
+version = "0.4.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
+checksum = "371538b942cd836601a670383ddda29bd103594ebfeec5b0aa66e3de8365287c"
 dependencies = [
  "filetime",
  "libc",
@@ -11564,10 +11609,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -11798,19 +11843,19 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.54.2"
+version = "1.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
 dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot 0.12.5",
+ "parking_lot 0.13.0",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
- "windows-sys 0.61.2",
+ "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -11898,9 +11943,9 @@ dependencies = [
 
 [[package]]
 name = "toktrie"
-version = "1.9.1"
+version = "1.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bd80f04d68b86f1a4bf03bd4bed87b31341e74c48035697cded09d797cb1c05"
+checksum = "6d2aeb0d0dd7f3f3421df02db766c9d499e28697554c8d3b3394026922dec11a"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -13199,7 +13244,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -14486,7 +14531,7 @@ dependencies = [
  "libc",
  "lzma-rust2",
  "memchr",
- "nix 0.30.1",
+ "nix 0.31.3",
  "pbkdf2",
  "ppmd-rust",
  "sha1",
