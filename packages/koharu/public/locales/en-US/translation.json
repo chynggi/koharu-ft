@@ -382,6 +382,7 @@
     "lock": "Lock {{name}}",
     "locked": "Locked",
     "opacityLabel": "{{name}} opacity",
+    "pageText": "All text on this page",
     "parts": {
       "cleanup": "Cleanup",
       "mask": "Mask",

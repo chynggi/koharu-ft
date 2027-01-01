@@ -382,6 +382,7 @@
     "lock": "Khóa {{name}}",
     "locked": "Đã khóa",
     "opacityLabel": "Độ mờ đục của {{name}}",
+    "pageText": "Tất cả văn bản trên trang này",
     "parts": {
       "cleanup": "Nền đã xóa chữ",
       "mask": "Mặt nạ",

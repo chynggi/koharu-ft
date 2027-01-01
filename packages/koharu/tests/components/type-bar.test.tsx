@@ -193,3 +193,38 @@ describe('type bar wheel', () => {
     expect(preview).toHaveBeenCalled()
   })
 })
+
+describe('page type bar', () => {
+  it('changes every text of the page not locked, whether selected or not', async () => {
+    const text = (id: string, locked = false): Layer => ({
+      ...base,
+      id,
+      name: id,
+      locked,
+      kind: 'text',
+      content,
+      frame: 'point',
+    })
+    queryClient.setQueryData(pageKey, {
+      id: 'p',
+      size: bounds,
+      background: null,
+      layers: [text('a'), text('b'), text('held', true)],
+    })
+    queryClient.setQueryData(preferencesKey, { renderer: {} })
+    queryClient.setQueryData(fontsKey, [])
+    useKoharuStore.setState({ selectedLayers: [], selectionBounds: null })
+    const edit = vi.spyOn(commands, 'edit').mockResolvedValue(changed)
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TypeBar scope='page' />
+      </QueryClientProvider>,
+    )
+    fireEvent.click(screen.getByLabelText('Vertical'))
+    await waitFor(() => expect(edit).toHaveBeenCalledTimes(1))
+    expect(edit.mock.calls[0][0].ops).toEqual([
+      { op: 'update_layer', layer: 'a', patch: { direction: 'vertical' } },
+      { op: 'update_layer', layer: 'b', patch: { direction: 'vertical' } },
+    ])
+  })
+})

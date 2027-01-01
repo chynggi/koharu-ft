@@ -382,6 +382,7 @@
     "lock": "锁定 {{name}}",
     "locked": "已锁定",
     "opacityLabel": "{{name}} 不透明度",
+    "pageText": "此页面上的所有文字",
     "parts": {
       "cleanup": "清理",
       "mask": "蒙版",

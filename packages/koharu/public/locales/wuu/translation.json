@@ -382,6 +382,7 @@
     "lock": "锁牢 {{name}}",
     "locked": "锁牢",
     "opacityLabel": "{{name}} 个不透明度",
+    "pageText": "箇页浪所有个文字",
     "parts": {
       "cleanup": "清理",
       "mask": "蒙版",

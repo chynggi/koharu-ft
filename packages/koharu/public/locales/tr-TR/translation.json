@@ -382,6 +382,7 @@
     "lock": "{{name}} öğesini kilitle",
     "locked": "Kilitli",
     "opacityLabel": "{{name}} opaklığı",
+    "pageText": "Bu sayfadaki tüm metinler",
     "parts": {
       "cleanup": "Temizleme",
       "mask": "Maske",

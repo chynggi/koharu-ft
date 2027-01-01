@@ -382,6 +382,7 @@
     "lock": "{{name}}をロック",
     "locked": "ロック中",
     "opacityLabel": "{{name}}の不透明度",
+    "pageText": "このページのすべてのテキスト",
     "parts": {
       "cleanup": "クリーンアップ",
       "mask": "マスク",
