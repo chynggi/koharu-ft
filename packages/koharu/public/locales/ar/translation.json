@@ -382,6 +382,7 @@
     "lock": "قفل {{name}}",
     "locked": "مقفل",
     "opacityLabel": "عتامة {{name}}",
+    "pageText": "كل النصوص في هذه الصفحة",
     "parts": {
       "cleanup": "تنظيف",
       "mask": "قناع",

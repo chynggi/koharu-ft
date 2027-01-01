@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { AgentPanel } from '@/components/editor/AgentPanel'
 import { LayersPanel } from '@/components/editor/LayersPanel'
 import { StoryPanel } from '@/components/editor/StoryPanel'
+import { TypeBar } from '@/components/editor/TypeBar'
 import { openFind } from '@/lib/find'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type Panel } from '@/lib/store'
@@ -57,6 +58,8 @@ export function RightSidebar() {
           ))}
         </TabsList>
         <TabsContent value='layers' className='flex min-h-0 flex-col'>
+          {/* The page's type settings above its layers, for all its texts at once. */}
+          <TypeBar scope='page' />
           <LayersPanel />
         </TabsContent>
         <TabsContent value='story' className='flex min-h-0 flex-col'>

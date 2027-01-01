@@ -382,6 +382,7 @@
     "lock": "Verrouiller {{name}}",
     "locked": "Verrouillé",
     "opacityLabel": "Opacité de {{name}}",
+    "pageText": "Tout le texte de cette page",
     "parts": {
       "cleanup": "Nettoyage",
       "mask": "Masque",

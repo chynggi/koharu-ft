@@ -382,6 +382,7 @@
     "lock": "Bloquear {{name}}",
     "locked": "Bloqueada",
     "opacityLabel": "Opacidad de {{name}}",
+    "pageText": "Todo el texto de esta página",
     "parts": {
       "cleanup": "Limpieza",
       "mask": "Máscara",

@@ -104,20 +104,23 @@ const TOOLS: CanvasTool[] = ['select', 'direct_select', 'text']
  * fit. As Photoshop's Character panel, while the canvas types, a character setting styles the
  * selected characters, or the next ones typed at a caret; otherwise every character of every text
  * and block selected. A value the characters don't share shows empty. */
-export function TypeBar() {
+export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' }) {
   const { t } = useTranslation()
   const tool = useKoharuStore((state) => state.tool)
   const page = usePage().data
   const selectedIds = useKoharuStore((state) => state.selectedLayers)
   const styles = useProject().data?.meta.styles
   const availableFonts = useFonts().data
+  // On the page's own bar, every text and block of the page, selected or not.
   const placed = useMemo(() => {
     if (!page) return []
-    const leaves = expandLayerSelection(page.layers, selectedIds)
-    return walkLayers(page.layers).filter(
-      ({ layer }) => leaves.includes(layer.id) && (isTextLayer(layer) || isBlockLayer(layer)),
+    const texts = walkLayers(page.layers).filter(
+      ({ layer }) => isTextLayer(layer) || isBlockLayer(layer),
     )
-  }, [page, selectedIds])
+    if (scope === 'page') return texts
+    const leaves = expandLayerSelection(page.layers, selectedIds)
+    return texts.filter(({ layer }) => leaves.includes(layer.id))
+  }, [page, selectedIds, scope])
   const targets = useMemo(() => placed.map(({ layer }) => layer), [placed])
   // The scene refuses a whole edit that changes a locked layer, so a change goes only to the texts
   // not locked, themselves or by a layer above them.
@@ -134,7 +137,9 @@ export function TypeBar() {
     [lettering, styles],
   )
   const defaultFont = face.family ?? FALLBACK_FONT
-  const typing = useKoharuStore((state) => state.typing)
+  // The canvas's typing is the selection's; the page's bar styles whole texts.
+  const typed = useKoharuStore((state) => state.typing)
+  const typing = scope === 'page' ? null : typed
   // The newest style asked for shows on the first target until the page is read with it.
   const restyle = useMutation({
     mutationFn: (edit: { layer: LayerId; style: TextStyle; targets: Layer[]; patch: TextStyle }) =>
@@ -316,8 +321,13 @@ export function TypeBar() {
   const applyLook = (look: TextStyle) => (typing ? applyChars(look.chars ?? {}) : apply(look))
   // With every selected text locked, themselves or by a layer above them, nothing can change: the
   // bar shows their values dimmed and takes no input, as a disabled control does.
-  const locked = !typing && targets.length > 0 && editable.length === 0
-  const styling = { enabled: shown !== null && !locked, preventDefault: true }
+  // The page's bar, with no text to change, is dimmed the same way.
+  const locked = !typing && (scope === 'page' || targets.length > 0) && editable.length === 0
+  // The keys follow the selection's bar alone, so one key doesn't style twice.
+  const styling = {
+    enabled: scope === 'selection' && shown !== null && !locked,
+    preventDefault: true,
+  }
   useShortcut('bold', toggleBold, styling)
   useShortcut('italic', toggleItalic, styling)
   useShortcut(
@@ -341,8 +351,6 @@ export function TypeBar() {
     styling,
   )
   const keyboard = useKeyboard()
-  if (!shown) return null
-
   // Two rows, in the order of Photoshop's type options bar: the style, the font, its weight, its
   // size, and its leading above, the numbers as narrow as they are so the style's and the font's
   // names have room; below, bold, italic, and the text's colour, a letter over it as Word's font
@@ -357,21 +365,16 @@ export function TypeBar() {
     'flex h-6 gap-px rounded-md border border-input bg-background p-px *:h-full *:min-w-0 *:flex-1 *:rounded-[calc(var(--radius-md)-2px)] *:border-0'
   const toggle =
     'h-full min-w-0 px-0 text-muted-foreground data-[pressed]:bg-primary data-[pressed]:text-primary-foreground data-[pressed]:hover:bg-primary/90'
-  return (
-    // Every menu's arrow a size down from a field's, over the controls' own, as the bar is compact.
-    <ContextBar
-      bounds={held ?? shown}
-      onPointerLeave={({ buttons }) => buttons === 0 && setHeld(null)}
-      aria-label={t('inspector.type')}
-      data-testid='type-bar'
-      aria-disabled={locked}
-      inert={locked}
-      className={cn(
-        'flex-col items-stretch gap-1.5 [&_.lucide-chevron-down]:size-2.5!',
-        locked && '*:opacity-50',
-      )}
-    >
-      <div className='flex gap-1.5'>
+  // The page's bar wraps its rows to the pane's width; the canvas's stays one bar wide.
+  const row = cn('flex gap-1.5', scope === 'page' && 'flex-wrap')
+  // Every menu's arrow a size down from a field's, over the controls' own, as the bar is compact.
+  const frame = cn(
+    'flex-col items-stretch gap-1.5 [&_.lucide-chevron-down]:size-2.5!',
+    locked && '*:opacity-50',
+  )
+  const rows = (
+    <>
+      <div className={row}>
         {/* The style, as Google Docs' style menu: pick one, or redefine it from this text, or clear
         what this text sets apart from it. */}
         <DropdownMenu>
@@ -512,7 +515,7 @@ export function TypeBar() {
           />
         </div>
       </div>
-      <div className='flex gap-1.5'>
+      <div className={row}>
         <SavedStyles style={savedPart(look, unsaved)} onApply={applyLook} />
         <div className={cn(cell, 'w-18 grow')}>
           {(
@@ -798,6 +801,44 @@ export function TypeBar() {
           />
         </div>
       </div>
+    </>
+  )
+  // Under the Layers tab, the same settings for every text of the page at once, as a selection of
+  // all of them would have them, in a box drawn like the canvas's bar.
+  if (scope === 'page')
+    return (
+      <section className='flex shrink-0 flex-col gap-1.5 border-b border-border/80 p-2'>
+        <h2 className='flex items-center gap-1 text-[10px] font-semibold text-muted-foreground'>
+          <Type className='size-3' />
+          {t('layers.pageText')}
+        </h2>
+        <div
+          role='toolbar'
+          aria-label={t('layers.pageText')}
+          data-testid='page-type-bar'
+          aria-disabled={locked}
+          inert={locked}
+          className={cn(
+            'flex rounded-xl border border-border bg-[var(--surface-floating)] p-1.5',
+            frame,
+          )}
+        >
+          {rows}
+        </div>
+      </section>
+    )
+  if (!shown) return null
+  return (
+    <ContextBar
+      bounds={held ?? shown}
+      onPointerLeave={({ buttons }) => buttons === 0 && setHeld(null)}
+      aria-label={t('inspector.type')}
+      data-testid='type-bar'
+      aria-disabled={locked}
+      inert={locked}
+      className={frame}
+    >
+      {rows}
     </ContextBar>
   )
 }

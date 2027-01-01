@@ -382,6 +382,7 @@
     "lock": "{{name}} 잠그기",
     "locked": "잠김",
     "opacityLabel": "{{name}} 불투명도",
+    "pageText": "이 페이지의 모든 텍스트",
     "parts": {
       "cleanup": "정리",
       "mask": "마스크",

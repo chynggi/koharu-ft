@@ -382,6 +382,7 @@
     "lock": "鎖定 {{name}}",
     "locked": "已鎖定",
     "opacityLabel": "{{name}} 不透明度",
+    "pageText": "此頁面上的所有文字",
     "parts": {
       "cleanup": "清理",
       "mask": "遮色片",
