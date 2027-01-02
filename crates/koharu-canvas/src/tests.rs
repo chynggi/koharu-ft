@@ -139,6 +139,7 @@ fn the_original_shows_the_scan_without_the_layers() {
         Op::SetBackground {
             page: Ref::from(fixture.page),
             background: Some(background),
+            resize: false,
         },
     ];
     fixture

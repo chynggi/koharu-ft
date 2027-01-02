@@ -166,6 +166,7 @@ fn a_page_made_from_a_file_takes_its_size() {
                 visible: false,
                 region: None,
             }),
+            resize: false,
         }]))
         .expect("hidden");
     add(
@@ -271,14 +272,29 @@ fn a_background_must_show_the_pages_size() {
                 visible: true,
                 region: Some(rect(0, 236, 64, 64)),
             }),
+            resize: false,
         }]))
         .expect("a region of the page's size is fine");
     session
         .apply(edit(vec![Op::SetBackground {
             page: page.into(),
             background: None,
+            resize: false,
         }]))
         .expect("none is fine");
+    apply(
+        &mut session,
+        vec![json!({"op": "set_background", "page": page, "resize": true,
+            "background": {"file": other, "visible": true}})],
+    )
+    .expect("a file of another size resizes the page");
+    assert_eq!(
+        session.project().page(page).expect("the page").size,
+        Size {
+            width: 41,
+            height: 30
+        }
+    );
 }
 
 #[test]

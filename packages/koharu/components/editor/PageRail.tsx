@@ -16,6 +16,7 @@ import {
   Columns2,
   FilePlus2,
   FolderOpen,
+  ImageUp,
   LoaderCircle,
   MoreHorizontal,
   Pencil,
@@ -30,7 +31,13 @@ import { send, thumbnailKey, useImportPages, usePage, useProject } from '@/lib/q
 import { deletePages, mergePages, movePage, updatePage } from '@/lib/scene'
 import { useShortcut } from '@/lib/shortcuts'
 import { pipelineStages, useKoharuStore } from '@/lib/store'
-import { commands, type ImportSource, type PageId, type PageSummary } from '@koharu/ipc/protocol'
+import {
+  commands,
+  type ImportSource,
+  type PageFile,
+  type PageId,
+  type PageSummary,
+} from '@koharu/ipc/protocol'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,11 +79,21 @@ import {
 } from '@koharu/ui/components/dropdown-menu'
 import { Input } from '@koharu/ui/components/input'
 import { Label } from '@koharu/ui/components/label'
+import { RadioGroup, RadioGroupItem } from '@koharu/ui/components/radio-group'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
 import { cn } from '@koharu/ui/lib/utils'
 
 const emptyPages: PageSummary[] = []
+
+/** The page whose file is being replaced, as the dialog names it, the file picked for it, and
+ * whether its layers stay. Nothing changes until the dialog's Replace. */
+interface Replacing {
+  page: PageSummary
+  name: string
+  file: PageFile | null
+  keepLayers: boolean
+}
 
 /** The pages Delete asks about, and the first one's number, which names it when it's alone. */
 interface Deleting {
@@ -104,6 +121,7 @@ export function PageRail() {
   const [renaming, setRenaming] = useState<{ page: string; name: string; chapter: string } | null>(
     null,
   )
+  const [replacing, setReplacing] = useState<Replacing | null>(null)
   const pageList = useRef<HTMLDivElement>(null)
   const pageVirtualizer = useVirtualizer({
     count: pages.length,
@@ -206,6 +224,14 @@ export function PageRail() {
       selectPages([spread])
       selectLayers([])
       send(commands.show, spread, null)
+    },
+  })
+
+  const replacement = useMutation({
+    mutationFn: ({ page, file, keepLayers }: Replacing & { file: PageFile }) =>
+      commands.replacePageFile(page.id, file.path, keepLayers),
+    onSuccess: (_, { page, keepLayers }) => {
+      if (!keepLayers && page.id === active) selectLayers([])
     },
   })
 
@@ -322,6 +348,14 @@ export function PageRail() {
                             chapter: page.chapter ?? '',
                           })
                         }
+                        onReplaceFile={() =>
+                          setReplacing({
+                            page,
+                            name: page.name || t('navigator.pageNumber', { number: index + 1 }),
+                            file: null,
+                            keepLayers: true,
+                          })
+                        }
                       />
                     </div>
                   )
@@ -360,6 +394,14 @@ export function PageRail() {
           onDelete={deletion.mutate}
         />
       )}
+      <ReplaceFileDialog
+        replacing={replacing}
+        onChange={setReplacing}
+        onReplace={(chosen) => {
+          setReplacing(null)
+          replacement.mutate(chosen)
+        }}
+      />
       <Dialog open={renaming !== null} onOpenChange={(open) => !open && setRenaming(null)}>
         <DialogContent className='sm:max-w-sm'>
           <form
@@ -406,6 +448,105 @@ export function PageRail() {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+/** Asks whether the page's layers stay, picks the new file, and replaces the page's file only on
+ * Replace, as Photoshop's dialogs commit on OK; either choice can change until then. */
+function ReplaceFileDialog({
+  replacing,
+  onChange,
+  onReplace,
+}: {
+  replacing: Replacing | null
+  onChange: (replacing: Replacing | null) => void
+  onReplace: (replacing: Replacing & { file: PageFile }) => void
+}) {
+  const { t } = useTranslation()
+  const pick = useMutation({
+    mutationFn: commands.pickPageFile,
+    onSuccess: (file) => {
+      if (file && replacing) onChange({ ...replacing, file })
+    },
+  })
+  const file = replacing?.file ?? null
+  const size = replacing?.page.size
+  const resized =
+    file && size && (file.size.width !== size.width || file.size.height !== size.height)
+
+  return (
+    <Dialog open={replacing !== null} onOpenChange={(open) => !open && onChange(null)}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader>
+          <DialogTitle>{t('navigator.replaceFileTitle')}</DialogTitle>
+          <DialogDescription>
+            {t('navigator.replaceFileDescription', { page: replacing?.name ?? '' })}
+          </DialogDescription>
+        </DialogHeader>
+        <fieldset className='space-y-2'>
+          <legend className='text-xs font-medium'>{t('navigator.replaceFileLayers')}</legend>
+          <RadioGroup
+            value={replacing?.keepLayers ? 'keep' : 'remove'}
+            onValueChange={(value) =>
+              replacing && onChange({ ...replacing, keepLayers: value === 'keep' })
+            }
+          >
+            <div className='flex items-center gap-2'>
+              <RadioGroupItem value='keep' id='replace-file-keep' />
+              <Label htmlFor='replace-file-keep'>{t('navigator.replaceFileKeepLayers')}</Label>
+            </div>
+            <div className='flex items-center gap-2'>
+              <RadioGroupItem value='remove' id='replace-file-remove' />
+              <Label htmlFor='replace-file-remove'>{t('navigator.replaceFileRemoveLayers')}</Label>
+            </div>
+          </RadioGroup>
+        </fieldset>
+        <div className='grid gap-1.5'>
+          <span className='text-xs font-medium'>{t('navigator.replaceFileNew')}</span>
+          <div className='flex min-w-0 items-center gap-2'>
+            <span
+              className={cn('min-w-0 flex-1 truncate text-xs', !file && 'text-muted-foreground')}
+              title={file?.path}
+            >
+              {file
+                ? `${file.path.split(/[\\/]/).pop()} · ${file.size.width} × ${file.size.height}`
+                : t('navigator.replaceFileNone')}
+            </span>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={pick.isPending}
+              onClick={() => pick.mutate()}
+            >
+              {t('navigator.replaceFileChoose')}
+            </Button>
+          </div>
+          {resized && size && (
+            <p className='text-[11px] leading-4 text-muted-foreground'>
+              {t('navigator.replaceFileResized', {
+                width: file.size.width,
+                height: file.size.height,
+                pageWidth: size.width,
+                pageHeight: size.height,
+              })}
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button type='button' variant='ghost' onClick={() => onChange(null)}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type='button'
+            disabled={!file}
+            onClick={() => replacing && file && onReplace({ ...replacing, file })}
+          >
+            {t('navigator.replaceFileConfirm')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -514,6 +655,7 @@ function PageItem({
   canMerge,
   onMerge,
   onRename,
+  onReplaceFile,
 }: {
   page: PageSummary
   index: number
@@ -532,6 +674,7 @@ function PageItem({
   canMerge: boolean
   onMerge: (rtl: boolean) => void
   onRename: () => void
+  onReplaceFile: () => void
 }) {
   const { t } = useTranslation()
   const number = t('navigator.pageNumber', { number: index + 1 })
@@ -622,6 +765,7 @@ function PageItem({
                     SubContent={DropdownMenuSubContent}
                     canMerge={canMerge}
                     onRename={onRename}
+                    onReplaceFile={onReplaceFile}
                     onMerge={onMerge}
                     onDelete={onDelete}
                   />
@@ -659,6 +803,7 @@ function PageItem({
           SubContent={ContextMenuSubContent}
           canMerge={canMerge}
           onRename={onRename}
+          onReplaceFile={onReplaceFile}
           onMerge={onMerge}
           onDelete={onDelete}
         />
@@ -712,8 +857,8 @@ const pageMenuItem =
   'min-h-7 gap-1 px-1.5 py-0.5 text-[11px] [&_svg:not([class*="size-"])]:size-3.5'
 
 /** The actions on `pages`, as the items of the menu `Item` and `Separator` belong to: each pipeline
- * stage alone, in the pipeline's order, then renaming the menu's page, joining the selected pages
- * as a spread, and deleting them. */
+ * stage alone, in the pipeline's order, then renaming the menu's page, replacing its file, joining
+ * the selected pages as a spread, and deleting them. */
 function PageActions({
   Item,
   Separator,
@@ -723,6 +868,7 @@ function PageActions({
   pages,
   canMerge,
   onRename,
+  onReplaceFile,
   onMerge,
   onDelete,
 }: {
@@ -734,6 +880,7 @@ function PageActions({
   pages: PageId[]
   canMerge: boolean
   onRename: () => void
+  onReplaceFile: () => void
   onMerge: (rtl: boolean) => void
   onDelete: (pages: PageId[]) => void
 }) {
@@ -752,6 +899,9 @@ function PageActions({
       <Separator />
       <Item className={pageMenuItem} onClick={onRename}>
         <Pencil /> {t('navigator.rename')}
+      </Item>
+      <Item className={pageMenuItem} onClick={onReplaceFile}>
+        <ImageUp /> {t('navigator.replaceFile')}
       </Item>
       <Sub>
         <SubTrigger className={pageMenuItem} disabled={!canMerge}>

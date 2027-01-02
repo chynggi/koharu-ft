@@ -34,12 +34,14 @@ use hayro::{
 };
 use image::{ExtendedColorType, ImageEncoder as _, ImageFormat, codecs::png::PngEncoder};
 use koharu_agent::{failed, schema};
-use koharu_scene::{Change, Edit, Hash, LayerId, Op, PageId, Ref};
+use koharu_scene::{
+    Background, Change, Edit, Hash, Layer, LayerId, Op, PageId, Ref, Size, locked_inside,
+};
 use rars::ArchiveReader;
 use rayon::prelude::*;
 use rig_core::tool::{Tool, ToolContext, ToolExecutionError};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 use tauri::{State, Window};
@@ -148,12 +150,8 @@ pub async fn import(
     let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
     let picked: Vec<PathBuf> = match source {
         ImportSource::Files => {
-            // rfd's `*.jpg` globs are case-sensitive on Linux; GTK makes them `*.[jJ][pP][gG]` too.
-            let extensions = EXTENSIONS.map(|e| match cfg!(target_os = "linux") {
-                true => String::from_iter(e.chars().map(|c| format!("[{c}{}]", c.to_uppercase()))),
-                false => e.to_owned(),
-            });
-            match dialog.add_filter("Pages", &extensions).pick_files().await {
+            let dialog = dialog.add_filter("Pages", &any_case(&EXTENSIONS));
+            match dialog.pick_files().await {
                 Some(files) => files.iter().map(|file| file.path().to_owned()).collect(),
                 None => return Ok(None),
             }
@@ -170,6 +168,112 @@ pub async fn import(
     };
     let app = Arc::clone(&app);
     Ok(tokio::task::spawn_blocking(move || from_paths(&app, picked)).await??)
+}
+
+/// `extensions` as the file dialog's filter takes them: rfd's `*.jpg` globs
+/// are case-sensitive on Linux, so GTK gets them as `*.[jJ][pP][gG]` too.
+fn any_case(extensions: &[&str]) -> Vec<String> {
+    extensions
+        .iter()
+        .map(|e| match cfg!(target_os = "linux") {
+            true => String::from_iter(e.chars().map(|c| format!("[{c}{}]", c.to_uppercase()))),
+            false => (*e).to_owned(),
+        })
+        .collect()
+}
+
+/// The images a page's file can be replaced with: the page files that are
+/// one image.
+const IMAGES: [&str; 6] = ["png", "jpg", "jpeg", "webp", "avif", "jxl"];
+
+/// A picked image a page's file can be replaced with, and its size.
+#[derive(Serialize, Type)]
+pub struct PageFile {
+    path: PathBuf,
+    size: Size,
+}
+
+/// Picks an image to replace a page's file with; nothing when the dialog is
+/// closed. Nothing changes until `replace_page_file`.
+#[tauri::command]
+#[specta::specta]
+pub async fn pick_page_file(window: Window<CefRuntime>) -> Result<Option<PageFile>> {
+    let picked = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .add_filter("Images", &any_case(&IMAGES))
+        .pick_file()
+        .await;
+    let Some(file) = picked else {
+        return Ok(None);
+    };
+    let path = file.path().to_owned();
+    Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+        let (width, height) = image::ImageReader::open(&path)?
+            .with_guessed_format()?
+            .into_dimensions()
+            .with_context(|| format!("{} isn't an image", path.display()))?;
+        Ok(Some(PageFile {
+            path,
+            size: Size { width, height },
+        }))
+    })
+    .await??)
+}
+
+/// Replaces `page`'s file, the background every layer draws over, with the
+/// image at `path`, which gives the page its size, in one undo step. Its
+/// layers stay where they are when `keep_layers`; otherwise they go, but for
+/// the locked ones, as Delete leaves them. The page keeps its name.
+#[tauri::command]
+#[specta::specta]
+pub async fn replace_page_file(
+    app: State<'_, Arc<App>>,
+    page: PageId,
+    path: PathBuf,
+    keep_layers: bool,
+) -> Result<()> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+        let bytes = profile::to_srgb(fs_err::read(&path)?)?;
+        let file = Hash::of(&bytes);
+        let project = app.session()?.lock().project();
+        let shown = project.page(page)?;
+        let mut ops = vec![Op::AddFile { bytes }];
+        if !keep_layers {
+            let mut removable = Vec::new();
+            outermost_unlocked(&shown.layers, &mut removable);
+            ops.extend(removable.into_iter().map(|layer| Op::RemoveLayer {
+                layer: Ref::from(layer),
+            }));
+        }
+        ops.push(Op::SetBackground {
+            page: Ref::from(page),
+            background: Some(Background {
+                file,
+                visible: shown.background.is_none_or(|background| background.visible),
+                region: None,
+            }),
+            resize: true,
+        });
+        app.edit(Edit {
+            label: "replace_page_file".to_owned(),
+            ops,
+        })?;
+        Ok(())
+    })
+    .await??)
+}
+
+/// The outermost of `layers` and the layers inside them that the scene lets
+/// go, as the interface's Delete finds them: none with a lock on it, above
+/// it, or inside it.
+fn outermost_unlocked(layers: &[Layer], found: &mut Vec<LayerId>) {
+    for layer in layers.iter().filter(|layer| !layer.locked) {
+        match locked_inside(layer) {
+            None => found.push(layer.id),
+            Some(_) => outermost_unlocked(&layer.children, found),
+        }
+    }
 }
 
 #[derive(Deserialize, JsonSchema)]

@@ -210,18 +210,26 @@ impl Run<'_, '_> {
         Ok(())
     }
 
-    /// A new background must show a part of the page's size.
+    /// A new background must show a part of the page's size, unless
+    /// `resize` gives the page the size it shows.
     pub(super) fn set_background(
         &mut self,
         op: usize,
         page: &Ref,
         background: Option<&Background>,
+        resize: bool,
     ) -> Result<()> {
         let id = self.page(page)?;
         if let Some(background) = background {
             let size = self.shown(op, background)?;
-            let page = &self.project.pages[&id];
-            if size != page.size {
+            let page = self
+                .project
+                .pages
+                .get_mut(&id)
+                .expect("the page was just found");
+            if resize {
+                page.size = size;
+            } else if size != page.size {
                 return Err(Error::invalid(
                     op,
                     format!(

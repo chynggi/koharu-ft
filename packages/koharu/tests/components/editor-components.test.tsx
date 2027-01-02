@@ -173,3 +173,47 @@ describe('page shortcuts', () => {
     expect(useKoharuStore.getState().selectedLayers).toEqual([])
   })
 })
+
+describe('replacing a page file', () => {
+  it('replaces it only on Replace, with the layer choice made last', async () => {
+    const user = userEvent.setup()
+    const page = {
+      id: 'first',
+      name: '',
+      chapter: null,
+      size: { width: 100, height: 100 },
+      background: null,
+      texts: 0,
+      translated: 0,
+    }
+    queryClient.setQueryData(projectKey, {
+      name: 'Book',
+      page: 'first',
+      pages: [page],
+      revisions: {},
+    })
+    queryClient.setQueryData(pageKey, { ...page, layers: [] })
+    useKoharuStore.setState({ selectedPages: ['first'], selectedLayers: [] })
+    const pick = vi
+      .spyOn(commands, 'pickPageFile')
+      .mockResolvedValue({ path: 'C:\\scans\\new.png', size: { width: 200, height: 100 } })
+    const replace = vi.spyOn(commands, 'replacePageFile').mockResolvedValue(null)
+    render(<PageRail />)
+
+    await user.click(screen.getByRole('button', { name: 'Actions for Page 1' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Replace page file' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Choose file…' }))
+    await waitFor(() => expect(pick).toHaveBeenCalledOnce())
+    expect(await screen.findByText('new.png · 200 × 100')).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('The page takes the new size')
+    expect(replace).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('radio', { name: 'Remove (locked layers stay)' }))
+    await user.click(screen.getByRole('button', { name: 'Replace' }))
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledExactlyOnceWith('first', 'C:\\scans\\new.png', false),
+    )
+  })
+})

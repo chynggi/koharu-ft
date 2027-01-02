@@ -83,10 +83,16 @@ pub enum Op {
         keep_originals: bool,
     },
     /// Set or clear a page's background. A new file, or the region of it the
-    /// background shows, must be the page's size.
+    /// background shows, must be the page's size, unless `resize` gives the
+    /// page that size instead; its layers stay where they are, as Photoshop's
+    /// Canvas Size anchored top left leaves them.
     SetBackground {
         page: Ref,
         background: Option<Background>,
+        // Only replacing a page's file resizes it, so agents aren't told of it.
+        #[serde(default)]
+        #[schemars(skip)]
+        resize: bool,
     },
     /// Move a page to `index`, counted after the page is taken out.
     MovePage { page: Ref, index: usize },
@@ -452,9 +458,11 @@ impl Run<'_, '_> {
                 rtl,
                 keep_originals,
             } => self.merge_pages(index, pages, *rtl, *keep_originals),
-            Op::SetBackground { page, background } => {
-                self.set_background(index, page, background.as_ref())
-            }
+            Op::SetBackground {
+                page,
+                background,
+                resize,
+            } => self.set_background(index, page, background.as_ref(), *resize),
             Op::MovePage { page, index: to } => self.move_page(index, page, *to),
             Op::RemovePage { page } => self.remove_page(page),
             Op::AddLayer {

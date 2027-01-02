@@ -819,6 +819,7 @@ mod tests {
             Op::SetBackground {
                 page: Ref::from(page),
                 background: Some(background),
+                resize: false,
             },
             serde_json::from_value(layer).expect("an op"),
         ];

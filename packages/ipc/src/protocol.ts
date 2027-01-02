@@ -947,9 +947,11 @@ export type Op =
   | { op: 'merge_pages'; pages: Ref[]; rtl: boolean; keep_originals?: boolean }
   /**
    *  Set or clear a page's background. A new file, or the region of it the
-   *  background shows, must be the page's size.
+   *  background shows, must be the page's size, unless `resize` gives the
+   *  page that size instead; its layers stay where they are, as Photoshop's
+   *  Canvas Size anchored top left leaves them.
    */
-  | { op: 'set_background'; page: Ref; background: Background | null }
+  | { op: 'set_background'; page: Ref; background: Background | null; resize?: boolean }
   /**  Move a page to `index`, counted after the page is taken out. */
   | { op: 'move_page'; page: Ref; index: number }
   /**  Remove a page with its layers. */
@@ -1091,6 +1093,12 @@ export type PageChanges = {
   removed: PageId[]
   reordered: boolean
   changed: PageId[]
+}
+
+/**  A picked image a page's file can be replaced with, and its size. */
+export type PageFile = {
+  path: string
+  size: Size
 }
 
 /**  A page; stored, so it survives undo. */
@@ -1930,6 +1938,16 @@ export const commands = {
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
     runner('import', (invokeOptions) => invoke<PageId | null>('import', { source }, invokeOptions)),
+  /** Picks an image to replace a page's file with; nothing when the dialog is closed. Nothing changes until `replace_page_file`. */
+  pickPageFile: () =>
+    runner('pick_page_file', (invokeOptions) =>
+      invoke<PageFile | null>('pick_page_file', {}, invokeOptions),
+    ),
+  /** Replaces `page`'s file, the background every layer draws over, with the image at `path`, which gives the page its size, in one undo step. Its layers stay where they are when `keep_layers`; otherwise they go, but for the locked ones, as Delete leaves them. The page keeps its name. */
+  replacePageFile: (page: PageId, path: string, keepLayers: boolean) =>
+    runner('replace_page_file', (invokeOptions) =>
+      invoke<null>('replace_page_file', { page, path, keepLayers }, invokeOptions),
+    ),
   /** Picks a folder, or takes `destination`, the one the user agreed to export into, and writes `pages` of the open project there, in project order; `on_progress` hears each page written. `labels` names a PSD's layers the scene names nothing, in the interface's language. The project is the one open when this starts. A stopped export keeps the files it wrote and no unfinished archive. A picked folder already holding files of a kind the export writes is answered back unwritten, so the interface asks first. */
   export: (
     pages: PageId[],

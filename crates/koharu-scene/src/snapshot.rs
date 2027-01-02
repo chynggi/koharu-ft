@@ -37,6 +37,7 @@ impl Session {
             ops.push(Op::SetBackground {
                 page: at.clone(),
                 background: page.background,
+                resize: false,
             });
         }
         if page.chapter.is_some() {
