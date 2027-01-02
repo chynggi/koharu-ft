@@ -1,6 +1,13 @@
 'use client'
 
-import { commands, events, type Change, type Loading, type PageId } from '@koharu/ipc/protocol'
+import {
+  commands,
+  events,
+  type Bounds,
+  type Change,
+  type Loading,
+  type PageId,
+} from '@koharu/ipc/protocol'
 import { toast } from '@koharu/ui/components/toast'
 
 import { useConversation } from './agent'
@@ -39,16 +46,39 @@ export function hear(active: () => boolean): Promise<void> {
       if (active()) receive(payload)
     })
 
+  // A resize can deliver many positions and fit scales between paints. Keep the latest of
+  // each together so the bar never has to render a backlog of intermediate sizes.
+  type Resize = { selectionBounds?: Bounds; fitScale?: number | null }
+  let pending: Resize | null = null
+  const resize = () => {
+    if (pending) return pending
+    const latest: Resize = {}
+    pending = latest
+    requestAnimationFrame(() => {
+      pending = null
+      if (active() && (latest.selectionBounds || 'fitScale' in latest)) {
+        useKoharuStore.setState(latest)
+      }
+    })
+    return latest
+  }
+
   return Promise.all([
     listen(events.change, receiveChange),
     listen(events.project, receiveProject),
     listen(events.page, receivePage),
     listen(events.selection, receiveCanvasSelection),
     listen(events.camera, (camera) => useKoharuStore.setState({ camera })),
-    listen(events.selectionBounds, (selectionBounds) =>
-      useKoharuStore.setState({ selectionBounds }),
-    ),
-    listen(events.fitScale, (fitScale) => useKoharuStore.setState({ fitScale })),
+    listen(events.selectionBounds, (selectionBounds) => {
+      if (selectionBounds) resize().selectionBounds = selectionBounds
+      else {
+        if (pending) delete pending.selectionBounds
+        useKoharuStore.setState({ selectionBounds })
+      }
+    }),
+    listen(events.fitScale, (fitScale) => {
+      resize().fitScale = fitScale
+    }),
     listen(events.area, (area) => useKoharuStore.setState({ area })),
     listen(events.typing, (typing) => useKoharuStore.setState({ typing })),
     listen(events.color, (color) => receivePickedColor(toHex(color))),

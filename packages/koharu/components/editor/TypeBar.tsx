@@ -19,7 +19,14 @@ import {
   UnfoldHorizontal,
   UnfoldVertical,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { menuGutter, menuItem, menuList } from '@/components/controls/barMenu'
@@ -203,6 +210,7 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
   useEffect(() => setHeld(null), [selectedIds])
   /** Shows what `change` would make of `patch`. */
   const show = (patch: TextStyle) => {
+    const { selectionBounds } = useKoharuStore.getState()
     setHeld((held) => held ?? selectionBounds)
     if (typing && patch.chars) send(commands.previewTyping, patch.chars)
     else send(previewStyle, editable, patch)
@@ -246,16 +254,13 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
   // A text that sets none draws at the start, the scene's default, whichever way it runs.
   const align: Align = style.align ?? 'start'
 
-  // The bar sits by the selection as the canvas lays it out, a point text's lines and the text
-  // being typed included.
-  const selectionBounds = useKoharuStore((state) => state.selectionBounds)
-  const fitScale = useKoharuStore((state) => state.fitScale)
+  // Only the placement follows each resize. The controls need to know when the bar opens or closes.
+  const hasBounds = useKoharuStore(
+    (state) => scope === 'selection' && state.selectionBounds !== null,
+  )
   // A new text being typed has no layer yet for its paragraph to go to.
   const paragraph = targets.length > 0
-  const shown =
-    selectionBounds && (targets.length > 0 || typing) && TOOLS.includes(tool)
-      ? selectionBounds
-      : null
+  const shown = hasBounds && (paragraph || typing !== null) && TOOLS.includes(tool)
   // A text's kernel shows `+` while its own values or marks set what its kernel's face does, as
   // Photoshop marks a character style with overrides. A text with no kernel is antique's.
   const kernels = new Set(
@@ -325,7 +330,7 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
   const locked = !typing && (scope === 'page' || targets.length > 0) && editable.length === 0
   // The keys follow the selection's bar alone, so one key doesn't style twice.
   const styling = {
-    enabled: scope === 'selection' && shown !== null && !locked,
+    enabled: shown && !locked,
     preventDefault: true,
   }
   useShortcut('bold', toggleBold, styling)
@@ -469,7 +474,7 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
         {/* The size, leading, and tracking fields are as wide as the longest value they show:
         size's 1295.5. */}
         <div className='w-19.5 shrink-0'>
-          <PresetField
+          <FontSize
             name='font-size'
             testId='type-size'
             icon={<ALargeSmall />}
@@ -482,9 +487,6 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
             menuLabel={t('inspector.chooseFontSize')}
             auto={{
               label: t('inspector.auto'),
-              // The size the canvas fits it at.
-              value:
-                size !== null && fitScale !== null ? Math.round(size * fitScale * 10) / 10 : null,
               active: autoFit,
               available: fitted,
               onPick: () => send(setFit, editable, 'best'),
@@ -829,8 +831,8 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
     )
   if (!shown) return null
   return (
-    <ContextBar
-      bounds={held ?? shown}
+    <SelectionBar
+      held={held}
       onPointerLeave={({ buttons }) => buttons === 0 && setHeld(null)}
       aria-label={t('inspector.type')}
       data-testid='type-bar'
@@ -839,8 +841,28 @@ export function TypeBar({ scope = 'selection' }: { scope?: 'selection' | 'page' 
       className={frame}
     >
       {rows}
-    </ContextBar>
+    </SelectionBar>
   )
+}
+
+function SelectionBar({ held, ...props }: { held: Bounds | null } & ComponentProps<'div'>) {
+  const bounds = useKoharuStore((state) => held ?? state.selectionBounds)
+  return bounds && <ContextBar bounds={bounds} {...props} />
+}
+
+type FieldProps = ComponentProps<typeof PresetField>
+
+function FontSize({
+  auto,
+  value,
+  ...props
+}: Omit<FieldProps, 'auto'> & { auto: Omit<NonNullable<FieldProps['auto']>, 'value'> }) {
+  const fitted = useKoharuStore(({ fitScale }) =>
+    auto.active && value !== null && fitScale !== null
+      ? Math.round(value * fitScale * 10) / 10
+      : null,
+  )
+  return <PresetField {...props} value={value} auto={{ ...auto, value: fitted }} />
 }
 
 /** A family the font list hasn't loaded, so the default still shows. */

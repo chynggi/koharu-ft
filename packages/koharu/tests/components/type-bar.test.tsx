@@ -92,6 +92,29 @@ const translated = (layer: string, frame: 'box' | 'path', fit: string): Op => ({
 })
 
 describe('type bar font size', () => {
+  it('tracks the fitted size during a resize and closes when the selection disappears', () => {
+    showBar([
+      {
+        ...base,
+        id: 'note',
+        name: 'note',
+        kind: 'text',
+        content,
+        style: { chars: { size: 20 } },
+        frame: { box: { bounds, fit: 'best' } },
+      },
+    ])
+    const field = screen.getByTestId('type-size')
+    act(() => useKoharuStore.setState({ fitScale: 0.75 }))
+    expect(field).toHaveAttribute('placeholder', '(15)')
+    act(() =>
+      useKoharuStore.setState({ selectionBounds: { ...bounds, height: 30 }, fitScale: 0.5 }),
+    )
+    expect(field).toHaveAttribute('placeholder', '(10)')
+    act(() => useKoharuStore.setState({ selectionBounds: null }))
+    expect(screen.queryByTestId('type-bar')).toBeNull()
+  })
+
   it("stops each fitted frame, a box or a path, fitting a chosen size, in the size's step", async () => {
     const frameEdits = await chooseSize('best', '24')
     await waitFor(() =>
